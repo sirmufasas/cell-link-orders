@@ -481,16 +481,21 @@ function usePrintFitToOnePage() {
         const mm = 96 / 25.4;
         const availH = (297 - 2 * tb) * mm * 0.95;
         const availW = (210 - 2 * lr) * mm;
-        const w = table.offsetWidth;
-        // Measure the block exactly as it will look on paper: pin its width to the
-        // table and temporarily apply the print-only show/hide rules.
-        el.style.width = `${w}px`;
+        // Measure the block exactly as it will look on paper: apply the compact
+        // print rules + the print-only show/hide rules for a moment.
+        const pw = Number(el.dataset.printW) || table.offsetWidth;
         const tmp = document.createElement("style");
         tmp.textContent =
           "[data-print-fit] .print\\:hidden{display:none !important}" +
           "[data-print-fit] .hidden.print\\:block{display:block !important}" +
-          "[data-print-fit] .hidden.print\\:inline{display:inline !important}";
+          "[data-print-fit] .hidden.print\\:inline{display:inline !important}" +
+          "[data-print-fit] .pl-table th,[data-print-fit] .pl-table td{padding-top:2px !important;padding-bottom:2px !important;line-height:1.15 !important}" +
+          `[data-print-fit] .pl-table col:nth-child(2){width:${Number(el.dataset.printQw) || 90}px !important}` +
+          `[data-print-fit] .pl-table col:nth-child(3){width:${Number(el.dataset.printSw) || 100}px !important}` +
+          `[data-print-fit] .pl-table{width:${pw}px !important}`;
+        el.style.width = `${pw}px`;
         document.head.appendChild(tmp);
+        const w = table.offsetWidth;
         const h = el.offsetHeight;
         tmp.remove();
         let scale = Math.min(availH / Math.max(h, 1), availW / Math.max(w, 1));
@@ -3531,6 +3536,19 @@ function ProductionListsTab() {
 
   const fmtMoneyLike = (n: number) => (n < 0 ? `−${fmtQty(Math.abs(n))}` : fmtQty(n));
 
+  // ---- print sizing (works even where the browser doesn't fire "beforeprint") ----
+  // Narrow number columns + tight rows, then scale the whole sheet up (or down)
+  // so it fills one A4 page with space left on the sides.
+  const printQtyW = Math.min(visibleCols[1], 90);
+  const printSubW = layout.showSubtotal ? Math.min(visibleCols[2], 100) : 0;
+  const printTableW = visibleCols[0] + printQtyW + printSubW;
+  const printRowH = fontSize * 1.15 + 4 + 1;
+  const printH = (rows.length + 2) * printRowH + (fontSize + 4) * 1.5 + 10;
+  const printAvailH = (297 - 2 * layout.marginTopBottomMm) * (96 / 25.4) * 0.92;
+  const printAvailW = (210 - 2 * Math.max(12, layout.marginLeftRightMm)) * (96 / 25.4);
+  const printScale =
+    Math.round(Math.max(0.4, Math.min(2.6, printAvailH / printH, printAvailW / printTableW)) * 1000) / 1000;
+
   return (
     <section className="space-y-3 print:space-y-0">
       <style>{`
@@ -3547,6 +3565,13 @@ function ProductionListsTab() {
           .pl-table thead th { background: #e2e8f0 !important; }
           .pl-table tr.pl-total td { background: #e2e8f0 !important; }
           .pl-table tr.pl-new td { background: #fef9c3 !important; }
+          html, body, #root, .min-h-screen { background: #fff !important; }
+          /* Compact rows + narrower number columns so the sheet can be printed BIG */
+          .pl-table th, .pl-table td { padding-top: 2px !important; padding-bottom: 2px !important; line-height: 1.15 !important; }
+          .pl-table col:nth-child(2) { width: ${printQtyW}px !important; }
+          .pl-table col:nth-child(3) { width: ${printSubW}px !important; }
+          .pl-table { width: ${printTableW}px !important; }
+          [data-print-fit] { zoom: ${printScale}; width: ${printTableW}px; margin-left: auto; margin-right: auto; }
         }
         .pl-table { border-collapse: collapse; }
         .pl-table th, .pl-table td { border: 1px solid #94a3b8; }
@@ -3764,6 +3789,9 @@ function ProductionListsTab() {
         data-print-mm-tb={layout.marginTopBottomMm}
         data-print-mm-lr={layout.marginLeftRightMm}
         data-print-extra={Math.round((fontSize + 4) * 1.5 + 10)}
+        data-print-w={printTableW}
+        data-print-qw={printQtyW}
+        data-print-sw={printSubW}
       >
       {/* ============ PRINT-ONLY HEADING ============ */}
       <div className="hidden print:block" style={{ marginBottom: 6 }}>
@@ -4241,10 +4269,6 @@ function LoadingSheetTab() {
             return (
               <div
                 key={b.driver}
-                data-print-fit="1"
-                data-print-mm-tb={layout.marginTopBottomMm}
-                data-print-mm-lr={layout.marginLeftRightMm}
-                data-print-extra={Math.round((fs + 2) * 1.6 + 24)}
                 className={`ls-block bg-white rounded-2xl border shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none ${
                   printed ? "border-slate-200" : "border-slate-200 opacity-50 print:hidden"
                 } ${layout.pagePerDriver && !last ? "ls-break" : "print:mb-6"}`}

@@ -148,8 +148,3 @@
 :root { --accent: #c8362b; --accent-dark: #a82a22; }
 .accent-bars > section:not(:first-of-type) > div.bg-white.rounded-2xl:nth-child(-n+2),
 .accent-bars > section:first-of-type > div.bg-white { border-top: 4px solid var(--accent); }
-
-/* Printed pages are plain white (no cream page background) */
-@media print {
-  html, body, #root, .min-h-screen { background: #fff !important; }
-}
