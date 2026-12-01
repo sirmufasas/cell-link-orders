@@ -2998,6 +2998,9 @@ type ProductionListLayout = {
   marginTopBottomMm: number;
   marginLeftRightMm: number;
   showSubtotal: boolean;
+  // "full" = QUANTITY always shows the full sheet figure (numbers never disappear);
+  // "new" = QUANTITY shows only what is new since the last print.
+  qtyMode: "full" | "new";
 };
 const DEFAULT_PRODUCTION_LAYOUT: ProductionListLayout = {
   colWidths: [340, 110, 120],
@@ -3005,6 +3008,7 @@ const DEFAULT_PRODUCTION_LAYOUT: ProductionListLayout = {
   marginTopBottomMm: 10,
   marginLeftRightMm: 10,
   showSubtotal: true,
+  qtyMode: "full",
 };
 
 // ============================================================================
@@ -3248,6 +3252,7 @@ function ProductionListsTab() {
         ...DEFAULT_PRODUCTION_LAYOUT,
         ...parsed,
         showSubtotal: typeof parsed.showSubtotal === "boolean" ? parsed.showSubtotal : true,
+        qtyMode: parsed.qtyMode === "new" ? "new" : "full",
         colWidths:
           Array.isArray(parsed.colWidths) && parsed.colWidths.length === 3
             ? (parsed.colWidths as [number, number, number])
@@ -3357,7 +3362,8 @@ function ProductionListsTab() {
 
   const rows = subView === "freezer" ? freezerRows : bakeryRows;
   const newCount = rows.filter((r) => r.sincePrint !== 0).length;
-  const totQty = Math.round(rows.reduce((a, b) => a + b.sincePrint, 0) * 1000) / 1000;
+  const qtyOf = (r: Row) => (layout.qtyMode === "full" ? r.total : r.sincePrint);
+  const totQty = Math.round(rows.reduce((a, b) => a + qtyOf(b), 0) * 1000) / 1000;
   const totSub = Math.round(rows.reduce((a, b) => a + b.total, 0) * 1000) / 1000;
 
   async function persistPrintSnapshot() {
@@ -3379,9 +3385,9 @@ function ProductionListsTab() {
     }
   }
 
-  async function handlePrint() {
-    // Save the snapshot FIRST so even a refresh right after printing keeps it
-    await persistPrintSnapshot();
+  function handlePrint() {
+    // The "printed" marker is saved AFTER the print dialog closes (afterprint
+    // listener below), so the page being printed always keeps its numbers.
     window.print();
   }
 
@@ -3408,11 +3414,11 @@ function ProductionListsTab() {
   // the QUANTITY column resets no matter how you print.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onBeforePrint = () => {
+    const onAfterPrint = () => {
       void persistPrintSnapshot();
     };
-    window.addEventListener("beforeprint", onBeforePrint);
-    return () => window.removeEventListener("beforeprint", onBeforePrint);
+    window.addEventListener("afterprint", onAfterPrint);
+    return () => window.removeEventListener("afterprint", onAfterPrint);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subView, freezerTotals, bakeryTotals, forDate]);
 
@@ -3593,7 +3599,15 @@ function ProductionListsTab() {
       <div className="print:hidden rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] text-slate-600">
-            <strong>QUANTITY</strong> = new since your last print · <strong>SUBTOTAL</strong> = full total on the sheet ·{" "}
+            {layout.qtyMode === "full" ? (
+              <>
+                <strong>QUANTITY</strong> = full figure from the sheet (never disappears) · yellow = new since your last print ·{" "}
+              </>
+            ) : (
+              <>
+                <strong>QUANTITY</strong> = new since your last print · <strong>SUBTOTAL</strong> = full total on the sheet ·{" "}
+              </>
+            )}
             {newCount > 0 ? (
               <span className="font-bold text-amber-700">
                 🟡 {newCount} product{newCount === 1 ? "" : "s"} new since the last print
@@ -3637,6 +3651,14 @@ function ProductionListsTab() {
               title="Show or hide the SUBTOTAL column (prints and screen)"
             >
               {layout.showSubtotal ? "✓ Subtotal shown" : "Subtotal hidden"}
+            </button>
+            <button
+              type="button"
+              onClick={() => updateLayout({ qtyMode: layout.qtyMode === "full" ? "new" : "full" })}
+              className="text-xs font-bold px-3 py-1.5 rounded-xl border border-[#e2e8f0] bg-white text-[#475569] hover:bg-[#fdf8f1] transition"
+              title="Choose what the QUANTITY column shows"
+            >
+              {layout.qtyMode === "full" ? "QUANTITY: full figure ⇄ only new" : "QUANTITY: only new ⇄ full figure"}
             </button>
 
             <div className="flex items-center gap-1 bg-[#fdf8f1] border border-[#e2e8f0] rounded-xl px-1.5 py-1">
@@ -3691,7 +3713,7 @@ function ProductionListsTab() {
               type="button"
               onClick={() => {
                 if (window.confirm("Reset the layout (column widths, font, margins) back to default?"))
-                  updateLayout({ ...DEFAULT_PRODUCTION_LAYOUT, showSubtotal: layout.showSubtotal });
+                  updateLayout({ ...DEFAULT_PRODUCTION_LAYOUT, showSubtotal: layout.showSubtotal, qtyMode: layout.qtyMode });
               }}
               className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-[#e2e8f0] text-[#64748b] hover:bg-[#fdf8f1] transition"
               title="Reset column widths, font size and margins to default"
@@ -3769,11 +3791,11 @@ function ProductionListsTab() {
                         style={{
                           ...tdStyle,
                           textAlign: "center",
-                          fontWeight: isNew ? 800 : 400,
-                          color: isNew ? "#0f172a" : "#94a3b8",
+                          fontWeight: isNew || layout.qtyMode === "full" ? 800 : 400,
+                          color: isNew || layout.qtyMode === "full" ? "#0f172a" : "#94a3b8",
                         }}
                       >
-                        {fmtMoneyLike(r.sincePrint)}
+                        {fmtMoneyLike(qtyOf(r))}
                       </td>
                       {layout.showSubtotal && (
                         <td
