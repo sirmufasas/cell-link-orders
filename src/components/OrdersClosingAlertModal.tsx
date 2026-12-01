@@ -31,32 +31,32 @@ export function OrdersClosingAlertModal({ title, body, onOrderNow, onSnooze, onC
       aria-modal="true"
       aria-labelledby="orders-closing-title"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border border-[#e8dcc8] w-full max-w-sm p-7 text-center">
+      <div className="bg-white rounded-3xl shadow-2xl border border-[#e2e8f0] w-full max-w-sm p-7 text-center">
         <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#c8362b] to-[#8b1e1e] flex items-center justify-center text-white text-3xl shadow-md mx-auto mb-5 animate-pulse">
           🚨
         </div>
 
-        <h2 id="orders-closing-title" className="text-xl font-bold text-[#2a1810] mb-2">
+        <h2 id="orders-closing-title" className="text-xl font-bold text-[#0f172a] mb-2">
           {title}
         </h2>
-        <p className="text-sm text-[#6b5544] mb-6 leading-relaxed">{body}</p>
+        <p className="text-sm text-[#475569] mb-6 leading-relaxed">{body}</p>
 
         <div className="flex flex-col gap-2.5">
           <button
             onClick={onOrderNow}
-            className="w-full bg-[#c8362b] hover:bg-[#a82a22] text-white font-bold py-3.5 rounded-xl transition"
+            className="w-full bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white font-bold py-3.5 rounded-xl transition"
           >
             Order now
           </button>
           <button
             onClick={onSnooze}
-            className="w-full border-2 border-[#e8dcc8] text-[#8b6f4e] font-semibold py-3 rounded-xl hover:bg-[#fdf8f1] transition"
+            className="w-full border-2 border-[#e2e8f0] text-[#64748b] font-semibold py-3 rounded-xl hover:bg-[#fdf8f1] transition"
           >
             Snooze 5 minutes
           </button>
           <button
             onClick={onCancel}
-            className="w-full text-[#8b6f4e] text-sm font-medium py-2 hover:underline"
+            className="w-full text-[#64748b] text-sm font-medium py-2 hover:underline"
           >
             Cancel
           </button>

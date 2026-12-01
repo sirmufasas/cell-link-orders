@@ -119,15 +119,15 @@ export function NotificationsPrompt({ alreadyEnabled, onEnable }: Props) {
       aria-modal="true"
       aria-labelledby="notif-prompt-title"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border border-[#e8dcc8] w-full max-w-sm p-7 text-center animate-[fadeIn_0.2s_ease-out]">
+      <div className="bg-white rounded-3xl shadow-2xl border border-[#e2e8f0] w-full max-w-sm p-7 text-center animate-[fadeIn_0.2s_ease-out]">
         <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#c8362b] to-[#8b1e1e] flex items-center justify-center text-white text-2xl shadow-md mx-auto mb-5">
           🔔
         </div>
 
-        <h2 id="notif-prompt-title" className="text-xl font-bold text-[#2a1810] mb-2">
+        <h2 id="notif-prompt-title" className="text-xl font-bold text-[#0f172a] mb-2">
           {blocked ? "Reminders are blocked" : "Never miss the order cutoff"}
         </h2>
-        <p className="text-sm text-[#6b5544] mb-6 leading-relaxed">
+        <p className="text-sm text-[#475569] mb-6 leading-relaxed">
           {blocked
             ? "Notifications were blocked for this site earlier, so we can't ask again automatically. Turn them back on in your browser's site settings for this page."
             : "Get an alert with a loud siren if orders are about to close at 7:00 PM and you haven't ordered yet."}
@@ -145,12 +145,12 @@ export function NotificationsPrompt({ alreadyEnabled, onEnable }: Props) {
           )}
           <button
             onClick={blocked ? dismissForever : remindLater}
-            className="w-full border-2 border-[#e8dcc8] text-[#8b6f4e] font-semibold py-3 rounded-xl hover:bg-[#fdf8f1] transition"
+            className="w-full border-2 border-[#e2e8f0] text-[#64748b] font-semibold py-3 rounded-xl hover:bg-[#fdf8f1] transition"
           >
             {blocked ? "Got it" : "Remind me later"}
           </button>
           {!blocked && (
-            <button onClick={dismissForever} className="w-full text-[#8b6f4e] text-xs font-medium py-1 hover:underline">
+            <button onClick={dismissForever} className="w-full text-[#64748b] text-xs font-medium py-1 hover:underline">
               Don't ask again
             </button>
           )}
