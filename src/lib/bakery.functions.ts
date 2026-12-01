@@ -1758,7 +1758,7 @@ const StockSection = z.enum(["Production", "Freezer"]);
  * ("COMBINED SUBTOTALS" for production, "FREEZER" A + C for the freezer).
  */
 export const getProductionSheetLists = createServerFn({ method: "GET" }).handler(async () => {
-  const { readProductionAndFreezerLists } = await import("@/lib/sheets.server");
+  const { readProductionAndFreezerLists, getActiveSheetLabel } = await import("@/lib/sheets.server");
   const lists = await readProductionAndFreezerLists();
   return { ...lists, sheetLabel: getActiveSheetLabel(), fetchedAt: new Date().toISOString() };
 });
