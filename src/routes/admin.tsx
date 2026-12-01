@@ -452,32 +452,57 @@ function CenterLoader({ title, subtitle }: { title: string; subtitle?: string })
   );
 }
 
-// Anything marked data-print-fit is shrunk (never enlarged) just before printing
-// so it fits on ONE A4 page: Production list, Freezer list and each driver's
-// loading sheet.
+// Anything marked data-print-fit is scaled just before printing so it FILLS one
+// A4 page: bigger numbers/font when the list is short (up to 2.6x), smaller when
+// it is long (down to 0.4x), always keeping a margin on the sides, and any
+// height that is left over is shared out between the rows so the sheet runs
+// down the whole page. Everything is put back after printing.
 function usePrintFitToOnePage() {
   useEffect(() => {
     const reset = () => {
       document.querySelectorAll<HTMLElement>("[data-print-fit]").forEach((el) => {
         el.style.zoom = "";
+        el.style.width = "";
+        el.style.marginLeft = "";
+        el.style.marginRight = "";
+        el.querySelectorAll<HTMLElement>("td[data-fit-h]").forEach((td) => {
+          td.style.height = "";
+          td.removeAttribute("data-fit-h");
+        });
       });
     };
     const fit = () => {
+      reset();
       document.querySelectorAll<HTMLElement>("[data-print-fit]").forEach((el) => {
-        el.style.zoom = "";
         const tb = Number(el.dataset.printMmTb) || 10;
-        const lr = Number(el.dataset.printMmLr) || 10;
+        const lr = Math.max(12, Number(el.dataset.printMmLr) || 12); // always leave side space
         const extra = Number(el.dataset.printExtra) || 0;
-        const table = el.querySelector("table");
+        const table = el.querySelector("table") as HTMLElement | null;
         if (!table) return;
         const mm = 96 / 25.4;
-        const availH = (297 - 2 * tb) * mm * 0.96;
-        const availW = (210 - 2 * lr) * mm * 0.99;
-        const h = (table as HTMLElement).offsetHeight + extra;
-        const w = (table as HTMLElement).offsetWidth;
-        let scale = Math.min(1, availH / Math.max(h, 1), availW / Math.max(w, 1));
-        scale = Math.max(0.4, scale);
-        if (scale < 0.999) el.style.zoom = String(Math.round(scale * 1000) / 1000);
+        const availH = (297 - 2 * tb) * mm * 0.955;
+        const availW = (210 - 2 * lr) * mm;
+        const h = table.offsetHeight + extra;
+        const w = table.offsetWidth;
+        let scale = Math.min(availH / Math.max(h, 1), availW / Math.max(w, 1));
+        scale = Math.max(0.4, Math.min(2.6, scale));
+        el.style.width = `${w}px`;
+        el.style.marginLeft = "auto";
+        el.style.marginRight = "auto";
+        el.style.zoom = String(Math.round(scale * 1000) / 1000);
+        // Spread leftover height over the table rows so the sheet fills the page.
+        const leftover = availH / scale - h;
+        const rows = Array.from(table.querySelectorAll<HTMLElement>("tbody tr"));
+        if (leftover > 4 && rows.length > 0) {
+          const per = Math.min(34, leftover / rows.length);
+          rows.forEach((tr) => {
+            Array.from(tr.children).forEach((c) => {
+              const td = c as HTMLElement;
+              td.style.height = `${Math.round(tr.offsetHeight + per)}px`;
+              td.setAttribute("data-fit-h", "1");
+            });
+          });
+        }
       });
     };
     window.addEventListener("beforeprint", fit);
