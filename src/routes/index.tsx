@@ -4,8 +4,8 @@ import { useEffect } from "react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Portugal Bakery — Wholesale Orders" },
-      { name: "description", content: "Wholesale order portal for Portugal Bakery customers." },
+      { title: "ORDRA — Orders, organised" },
+      { name: "description", content: "ORDRA — Orders, organised. Order management for bakeries and their customers." },
     ],
   }),
   component: Home,
@@ -23,22 +23,21 @@ function Home() {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-[#fdf8f1] flex flex-col items-center justify-center p-6 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#c8362b] to-[#8b1e1e] flex items-center justify-center text-white font-bold text-2xl shadow-md mb-6">
-        P
-      </div>
-      <h1 className="text-2xl font-bold text-[#2a1810] mb-2">Portugal Bakery</h1>
-      <p className="text-[#6b5544] mb-8 max-w-xs">
-        Use the personal link sent to you by Portugal Bakery to access your order page.
+    <div className="min-h-screen bg-[#f1f5f9] flex flex-col items-center justify-center p-6 text-center">
+      <img src="/icons/icon-192.png" alt="ORDRA" className="w-20 h-20 rounded-2xl shadow-md mb-5" />
+      <h1 className="text-3xl font-extrabold tracking-wide text-[#0f172a] mb-1">ORDRA</h1>
+      <p className="text-sm font-semibold text-[#64748b] mb-6">Orders, organised.</p>
+      <p className="text-[#475569] mb-8 max-w-xs">
+        Use the personal link sent to you to access your order page.
       </p>
-      <p className="text-sm text-[#8b6f4e]">
+      <p className="text-sm text-[#64748b]">
         Don't have a link?{" "}
-        <a href="tel:+27000000000" className="text-[#c8362b] underline">
+        <a href="tel:+27000000000" className="text-[#2a3a8f] underline">
           Contact us
         </a>
       </p>
       <div className="absolute bottom-6 right-6">
-        <Link to="/admin" className="text-xs text-[#c8b8a0] hover:text-[#8b6f4e]">
+        <Link to="/admin" className="text-xs text-[#94a3b8] hover:text-[#64748b]">
           Admin
         </Link>
       </div>

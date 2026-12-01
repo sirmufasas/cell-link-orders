@@ -359,10 +359,10 @@ function CameraPage() {
   const inputCls = "w-full rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm text-neutral-900";
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f6f3ee", color: "#1f1a14", padding: 16 }}>
+    <div style={{ minHeight: "100vh", background: "#f6f3ee", color: "#0f172a", padding: 16 }}>
       <div style={{ maxWidth: 520, margin: "0 auto" }}>
         <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>📷 Sheet Camera</h1>
-        <p style={{ fontSize: 13, color: "#6b6258", marginBottom: 12 }}>
+        <p style={{ fontSize: 13, color: "#64748b", marginBottom: 12 }}>
           Keep this page open in its own window next to the order sheet. Every time the sheet is
           edited, a photo is taken and linked in column N. No photos are taken while this page is
           closed or the camera is off.
@@ -374,7 +374,7 @@ function CameraPage() {
             gap: 12,
             alignItems: "center",
             background: "#fff",
-            border: "1px solid #e5ded3",
+            border: "1px solid #e2e8f0",
             borderRadius: 10,
             padding: 10,
             marginBottom: 12,
@@ -395,10 +395,10 @@ function CameraPage() {
             }}
           />
           <div style={{ flex: 1, fontSize: 13 }}>
-            <div style={{ fontWeight: 700, color: camOn ? "#b91c1c" : "#6b6258" }}>
+            <div style={{ fontWeight: 700, color: camOn ? "#b91c1c" : "#64748b" }}>
               {camOn ? "● CAMERA ON — watching the sheet" : "○ Camera is off"}
             </div>
-            <div style={{ color: "#6b6258", marginTop: 2 }}>
+            <div style={{ color: "#64748b", marginTop: 2 }}>
               Photos taken: {photoCount}
               {lastPhotoAt ? ` (last at ${lastPhotoAt})` : ""}
             </div>
@@ -409,7 +409,7 @@ function CameraPage() {
                   marginTop: 8,
                   padding: "6px 12px",
                   borderRadius: 8,
-                  background: "#1f1a14",
+                  background: "#0f172a",
                   color: "#fff",
                   fontSize: 13,
                   fontWeight: 600,
@@ -448,7 +448,7 @@ function CameraPage() {
           <div
             style={{
               background: "#fff",
-              border: "1px solid #e5ded3",
+              border: "1px solid #e2e8f0",
               borderRadius: 10,
               padding: 12,
               marginBottom: 12,
@@ -510,14 +510,14 @@ function CameraPage() {
                 style={{
                   padding: "6px 12px",
                   borderRadius: 8,
-                  border: "1px solid #1f1a14",
+                  border: "1px solid #0f172a",
                   fontSize: 13,
                   fontWeight: 600,
                 }}
               >
                 Test connection
               </button>
-              <span style={{ fontSize: 12, color: "#6b6258", alignSelf: "center" }}>
+              <span style={{ fontSize: 12, color: "#64748b", alignSelf: "center" }}>
                 Settings save automatically on this computer.
               </span>
             </div>
@@ -528,17 +528,17 @@ function CameraPage() {
         <div
           style={{
             background: "#fff",
-            border: "1px solid #e5ded3",
+            border: "1px solid #e2e8f0",
             borderRadius: 10,
             padding: 8,
             fontSize: 12,
             minHeight: 60,
           }}
         >
-          {log.length === 0 && <div style={{ color: "#9a9084" }}>Nothing yet.</div>}
+          {log.length === 0 && <div style={{ color: "#94a3b8" }}>Nothing yet.</div>}
           {log.map((l, i) => (
-            <div key={i} style={{ color: l.ok ? "#1f1a14" : "#b91c1c", padding: "2px 0" }}>
-              <span style={{ color: "#9a9084" }}>{l.t}</span> {l.msg}
+            <div key={i} style={{ color: l.ok ? "#0f172a" : "#b91c1c", padding: "2px 0" }}>
+              <span style={{ color: "#94a3b8" }}>{l.t}</span> {l.msg}
             </div>
           ))}
         </div>
