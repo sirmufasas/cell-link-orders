@@ -12,7 +12,7 @@ import {
   autoSyncIfStale, getLiveSheetOrders, getPrintSheetForDate, adminSaveManualOrder, getHistoryRetentionInfo,
   clearOldOrderHistory, savePrintSheetState, createCustomerInSheet, type LiveSheetCustomerOrder,
   getCustomerInvoiceTypes, setCustomerInvoiceType,
-  getFreezerListState, saveFreezerListState,
+  getFreezerListState, saveFreezerListState, getProductionSheetLists,
 } from "@/lib/bakery.functions";
 import { primeAlertAudio, shoutAlert } from "@/lib/alertSound";
 
@@ -29,6 +29,12 @@ const liveSheetOrdersQuery = queryOptions({
   queryKey: ["live-sheet-orders"],
   queryFn: () => getLiveSheetOrders(),
   staleTime: 15_000,
+});
+const productionSheetListsQuery = queryOptions({
+  queryKey: ["production-sheet-lists"],
+  queryFn: () => getProductionSheetLists(),
+  staleTime: 10_000,
+  refetchInterval: 30_000,
 });
 const invoiceTypesQuery = queryOptions({
   queryKey: ["invoice-types"],
@@ -2924,7 +2930,7 @@ const DEFAULT_PRODUCTION_LAYOUT: ProductionListLayout = {
 function ProductionListsTab() {
   const qc = useQueryClient();
   const liveQuery = useQuery(liveSheetOrdersQuery);
-  const productsQ = useQuery(productsQuery);
+  const listsQ = useQuery(productionSheetListsQuery);
   const freezerStateQ = useQuery(freezerListStateQuery);
 
   const [subView, setSubView] = useState<"freezer" | "bakery">("freezer");
@@ -2987,35 +2993,27 @@ function ProductionListsTab() {
     window.addEventListener("mouseup", onUp);
   }
 
-  const customers = liveQuery.data?.customers ?? [];
   const forDate = liveQuery.data?.forDate ?? "";
 
-  // Per-product totals straight off the live sheet (column C = full quantity
-  // incl. add-ons and late additions — same numbers the rest of the app uses)
-  const productTotals = useMemo(() => {
+  // Both lists come straight from the sheet's own summary tabs:
+  //   Bakery / Production -> "COMBINED SUBTOTALS" (product + SUBTOTAL)
+  //   Freezer             -> "FREEZER" (column A product name + column C SUBTOTAL)
+  // Nothing is calculated here. Zero (and negative) subtotals are hidden;
+  // decimals such as 0.5 still show.
+  const freezerTotals = useMemo(() => {
     const map = new Map<string, number>();
-    for (const c of customers) {
-      for (const r of c.rows) {
-        if (!(r.quantity > 0)) continue;
-        const key = r.productName.trim();
-        map.set(key, Math.round(((map.get(key) ?? 0) + r.quantity) * 1000) / 1000);
-      }
+    for (const r of listsQ.data?.freezer ?? []) {
+      if (r.subtotal > 0) map.set(r.name, r.subtotal);
     }
     return map;
-  }, [customers]);
-
-  // DB category per product (lower-cased name). Sheet-only products (not in
-  // the DB) count as bakery/production.
-  const categoryByLower = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const p of (productsQ.data ?? []) as Array<{ name: string; category: string | null }>) {
-      m.set(p.name.trim().toLowerCase(), (p.category ?? "").trim().toUpperCase());
+  }, [listsQ.data]);
+  const bakeryTotals = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of listsQ.data?.production ?? []) {
+      if (r.subtotal > 0) map.set(r.name, r.subtotal);
     }
-    return m;
-  }, [productsQ.data]);
-
-  const isFreezerProduct = (name: string) =>
-    categoryByLower.get(name.trim().toLowerCase()) === "FREEZER";
+    return map;
+  }, [listsQ.data]);
 
   const snapshots = useMemo(() => {
     return freezerStateQ.data?.printedByDate?.[forDate] ?? {
@@ -3026,31 +3024,26 @@ function ProductionListsTab() {
   }, [freezerStateQ.data, forDate]);
 
   type Row = { name: string; total: number; sincePrint: number };
-  const freezerRows = useMemo(() => {
-    const rows: Row[] = [];
-    for (const [name, total] of productTotals) {
-      if (!isFreezerProduct(name)) continue;
-      if (!(total > 0)) continue;
-      const printed = snapshots.freezer[name.trim().toLowerCase()] ?? 0;
+  // Rows keep the same order as the sheet.
+  const buildRows = (totals: Map<string, number>, printedMap: Record<string, number>): Row[] => {
+    const out: Row[] = [];
+    for (const [name, total] of totals) {
+      const printed = printedMap[name.trim().toLowerCase()] ?? 0;
       const sincePrint = Math.max(0, Math.round((total - printed) * 1000) / 1000);
-      rows.push({ name, total, sincePrint });
+      out.push({ name, total, sincePrint });
     }
-    return rows.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  };
+  const freezerRows = useMemo(
+    () => buildRows(freezerTotals, snapshots.freezer ?? {}),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productTotals, categoryByLower, snapshots]);
-
-  const bakeryRows = useMemo(() => {
-    const rows: Row[] = [];
-    for (const [name, total] of productTotals) {
-      if (isFreezerProduct(name)) continue;
-      if (!(total > 0)) continue;
-      const printed = snapshots.bakery[name.trim().toLowerCase()] ?? 0;
-      const sincePrint = Math.max(0, Math.round((total - printed) * 1000) / 1000);
-      rows.push({ name, total, sincePrint });
-    }
-    return rows.sort((a, b) => a.name.localeCompare(b.name));
+    [freezerTotals, snapshots],
+  );
+  const bakeryRows = useMemo(
+    () => buildRows(bakeryTotals, snapshots.bakery ?? {}),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productTotals, categoryByLower, snapshots]);
+    [bakeryTotals, snapshots],
+  );
 
   const rows = subView === "freezer" ? freezerRows : bakeryRows;
   const newCount = rows.filter((r) => r.sincePrint > 0).length;
@@ -3060,11 +3053,8 @@ function ProductionListsTab() {
   async function persistPrintSnapshot() {
     if (!forDate) return;
     const totals: Record<string, number> = {};
-    for (const [name, total] of productTotals) {
-      if (!(total > 0)) continue;
-      if (subView === "freezer" ? isFreezerProduct(name) : !isFreezerProduct(name)) {
-        totals[name.trim().toLowerCase()] = total;
-      }
+    for (const [name, total] of subView === "freezer" ? freezerTotals : bakeryTotals) {
+      if (total > 0) totals[name.trim().toLowerCase()] = total;
     }
     setSavingSnapshot(true);
     try {
@@ -3114,9 +3104,9 @@ function ProductionListsTab() {
     window.addEventListener("beforeprint", onBeforePrint);
     return () => window.removeEventListener("beforeprint", onBeforePrint);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subView, productTotals, forDate]);
+  }, [subView, freezerTotals, bakeryTotals, forDate]);
 
-  if (liveQuery.isLoading) {
+  if (liveQuery.isLoading || listsQ.isLoading) {
     return (
       <section className="space-y-4">
         <div className="bg-white rounded-2xl border border-[#e8dcc8] p-6 text-center text-sm text-[#8b6f4e]">
@@ -3193,11 +3183,11 @@ function ProductionListsTab() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => void liveQuery.refetch()}
-              disabled={liveQuery.isFetching}
+              onClick={() => void Promise.all([liveQuery.refetch(), listsQ.refetch()])}
+              disabled={liveQuery.isFetching || listsQ.isFetching}
               className="text-xs font-bold px-3 py-2 rounded-xl border border-[#e8dcc8] hover:bg-[#fdf8f1] transition"
             >
-              {liveQuery.isFetching ? "Refreshing…" : "↻ Refresh"}
+              {liveQuery.isFetching || listsQ.isFetching ? "Refreshing…" : "↻ Refresh"}
             </button>
             <button
               type="button"
@@ -3219,6 +3209,15 @@ function ProductionListsTab() {
           </div>
         </div>
 
+        {listsQ.isError && (
+          <div className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            Couldn't read the "COMBINED SUBTOTALS" / "FREEZER" tabs from the sheet. Tap Refresh to try again.
+          </div>
+        )}
+        <div className="text-[11px] text-[#8b6f4e]">
+          Bakery list reads the sheet tab <strong>COMBINED SUBTOTALS</strong>; Freezer list reads the tab{" "}
+          <strong>FREEZER</strong> (column A name + column C subtotal).
+        </div>
         <div className="flex gap-1 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl p-1 w-fit">
           {([
             { id: "freezer", label: `🧊 Freezer List (${freezerRows.length})` },

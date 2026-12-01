@@ -1753,6 +1753,16 @@ export const saveCustomerDriver = createServerFn({ method: "POST" })
 const SECTION_SENTINEL_RE = /insert products above/i;
 const StockSection = z.enum(["Production", "Freezer"]);
 
+/**
+ * Production + Freezer print lists, read from the sheet's own tabs
+ * ("COMBINED SUBTOTALS" for production, "FREEZER" A + C for the freezer).
+ */
+export const getProductionSheetLists = createServerFn({ method: "GET" }).handler(async () => {
+  const { readProductionAndFreezerLists } = await import("@/lib/sheets.server");
+  const lists = await readProductionAndFreezerLists();
+  return { ...lists, sheetLabel: getActiveSheetLabel(), fetchedAt: new Date().toISOString() };
+});
+
 export const getEstimateProducts = createServerFn({ method: "GET" })
   .validator((d: { section: "Production" | "Freezer" }) =>
     z.object({ section: StockSection }).parse(d),

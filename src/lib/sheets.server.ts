@@ -434,6 +434,52 @@ export async function readSectionRows(
 }
 
 /**
+ * Production + Freezer print lists. Read straight from the sheet's own
+ * summary tabs on the currently-active spreadsheet:
+ *   - Production list: "COMBINED SUBTOTALS"  (A = PRODUCT, B = SUBTOTAL)
+ *   - Freezer list:    "FREEZER"             (A = PRODUCT NAME FOR FREEZER,
+ *                                             C = SUBTOTAL — nothing else)
+ * Row 1 is the header. Nothing is calculated by the app: the numbers are
+ * exactly what the sheet shows. Rows with the same product name are added up.
+ */
+export async function readProductionAndFreezerLists(): Promise<{
+  production: Array<{ name: string; subtotal: number }>;
+  freezer: Array<{ name: string; subtotal: number }>;
+}> {
+  const sheets = await getSheetsClient();
+  const res = await sheets.spreadsheets.values.batchGet({
+    spreadsheetId: getActiveSheetId(),
+    ranges: ["'COMBINED SUBTOTALS'!A2:B1000", "'FREEZER'!A2:C2000"],
+    valueRenderOption: "UNFORMATTED_VALUE",
+  });
+  const [prodRes, frzRes] = res.data.valueRanges ?? [];
+
+  const collect = (values: unknown[][] | null | undefined, qtyCol: number) => {
+    const order: string[] = [];
+    const map = new Map<string, { name: string; subtotal: number }>();
+    for (const r of values ?? []) {
+      const name = String(r?.[0] ?? "").trim();
+      if (!name) continue;
+      const n = parseSheetNumber(r?.[qtyCol]);
+      const key = name.toLowerCase();
+      const hit = map.get(key);
+      if (hit) {
+        hit.subtotal = Math.round((hit.subtotal + n) * 1000) / 1000;
+      } else {
+        map.set(key, { name, subtotal: n });
+        order.push(key);
+      }
+    }
+    return order.map((k) => map.get(k)!);
+  };
+
+  return {
+    production: collect(prodRes?.values as unknown[][] | undefined, 1), // B
+    freezer: collect(frzRes?.values as unknown[][] | undefined, 2), // C
+  };
+}
+
+/**
  * Reads the Data Validation rule attached to column D ("Driver") of
  * "Customer Order Details" on the currently-active spreadsheet, and
  * returns its dropdown list of allowed values (if the column uses a
