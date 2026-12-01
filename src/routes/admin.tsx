@@ -3722,6 +3722,7 @@ function ProductionListsTab() {
 // lines, one block per driver (each driver can print on its own page).
 // ============================================================================
 const LOADING_LAYOUT_KEY = "bakery_loading_sheet_layout_v1";
+const LOADING_SKIP_KEY = "bakery_loading_sheet_skip_v1";
 type LoadingLayout = {
   fontSizePx: number;
   marginTopBottomMm: number;
@@ -3744,6 +3745,24 @@ function LoadingSheetTab() {
   const liveQuery = useQuery(liveSheetOrdersQuery);
   const [driverFilter, setDriverFilter] = useState<string>("__all__");
   const [showLayout, setShowLayout] = useState(false);
+  const [showPick, setShowPick] = useState(true);
+  // Drivers the user does NOT want printed (remembered on this device).
+  const [skipDrivers, setSkipDrivers] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = localStorage.getItem(LOADING_SKIP_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  });
+  function saveSkip(next: string[]) {
+    setSkipDrivers(next);
+    try {
+      localStorage.setItem(LOADING_SKIP_KEY, JSON.stringify(next));
+    } catch {}
+  }
 
   const [layout, setLayout] = useState<LoadingLayout>(() => {
     if (typeof window === "undefined") return DEFAULT_LOADING_LAYOUT;
@@ -3809,7 +3828,10 @@ function LoadingSheetTab() {
   }, [loadingQ.data, layout.hideZero]);
 
   const shown = driverFilter === "__all__" ? blocks : blocks.filter((b) => b.driver === driverFilter);
-  const grand = r3(shown.reduce((a, b) => a + b.total, 0));
+  const isPrinted = (d: string) => !skipDrivers.includes(d);
+  const printable = shown.filter((b) => isPrinted(b.driver));
+  const printableCount = printable.length;
+  const grand = r3(printable.reduce((a, b) => a + b.total, 0));
   const fs = layout.fontSizePx;
   const fmt = (n: number) => (n < 0 ? `−${fmtQty(Math.abs(n))}` : fmtQty(n));
   const widthPx = layout.colWidths[0] + layout.colWidths[1];
@@ -3871,10 +3893,10 @@ function LoadingSheetTab() {
             <button
               type="button"
               onClick={() => window.print()}
-              disabled={shown.length === 0}
+              disabled={printableCount === 0}
               className="text-sm font-extrabold px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow transition disabled:opacity-50"
             >
-              🖨️ Print {driverFilter === "__all__" ? "all drivers" : driverFilter}
+              🖨️ Print {printableCount} {printableCount === 1 ? "driver" : "drivers"}
             </button>
           </div>
         </div>
@@ -3902,6 +3924,66 @@ function LoadingSheetTab() {
               {c.label} <span className={driverFilter === c.id ? "text-emerald-100" : "text-slate-400"}>· {c.sub}</span>
             </button>
           ))}
+        </div>
+        <div className="pt-2 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPick((v) => !v)}
+              className="text-xs font-extrabold text-slate-800"
+            >
+              {showPick ? "▾" : "▸"} 🖨️ Choose which drivers to print ·{" "}
+              <span className="text-emerald-700">
+                {blocks.filter((b) => isPrinted(b.driver)).length} of {blocks.length} will print
+              </span>
+            </button>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => saveSkip([])}
+                className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
+              >
+                Select all
+              </button>
+              <button
+                type="button"
+                onClick={() => saveSkip(blocks.map((b) => b.driver))}
+                className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
+              >
+                Select none
+              </button>
+            </div>
+          </div>
+          {showPick && (
+            <div className="flex flex-wrap gap-2 mt-2">
+              {blocks.map((b) => {
+                const on = isPrinted(b.driver);
+                return (
+                  <label
+                    key={b.driver}
+                    className={`flex items-center gap-2 cursor-pointer text-xs font-bold px-3 py-2 rounded-xl border-2 transition select-none ${
+                      on
+                        ? "bg-emerald-50 border-emerald-500 text-emerald-900"
+                        : "bg-slate-50 border-slate-200 text-slate-400 line-through"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() =>
+                        saveSkip(
+                          on ? [...skipDrivers, b.driver] : skipDrivers.filter((d) => d !== b.driver),
+                        )
+                      }
+                      className="w-4 h-4 accent-emerald-600"
+                    />
+                    {b.driver} <span className="font-semibold opacity-70">· {fmt(b.total)}</span>
+                  </label>
+                );
+              })}
+              {blocks.length === 0 && <span className="text-xs text-slate-500">No drivers on the sheet yet.</span>}
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
           <p className="text-[11px] text-slate-600">
@@ -4000,14 +4082,15 @@ function LoadingSheetTab() {
       ) : (
         <div className="space-y-4 print:space-y-0">
           {shown.map((b, idx) => {
-            const last = idx === shown.length - 1;
+            const printed = isPrinted(b.driver);
+            const last = printable.length > 0 && b.driver === printable[printable.length - 1].driver;
             const mismatch = b.sheetTotal !== null && layout.hideZero === false && r3(b.sheetTotal) !== b.total;
             return (
               <div
                 key={b.driver}
-                className={`ls-block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none ${
-                  layout.pagePerDriver && !last ? "ls-break" : "print:mb-6"
-                }`}
+                className={`ls-block bg-white rounded-2xl border shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none ${
+                  printed ? "border-slate-200" : "border-slate-200 opacity-50 print:hidden"
+                } ${layout.pagePerDriver && !last ? "ls-break" : "print:mb-6"}`}
               >
                 <div className="px-4 py-2.5 border-b border-slate-200 bg-emerald-50 flex items-center justify-between print:bg-white print:px-0">
                   <h3 className="font-extrabold text-emerald-900 print:text-black" style={{ fontSize: fs + 2 }}>
@@ -4015,7 +4098,7 @@ function LoadingSheetTab() {
                     <span className="hidden print:inline"> — LOADING SHEET — {dateLabelNice}</span>
                   </h3>
                   <span className="text-[11px] font-semibold text-slate-600 print:hidden">
-                    {b.items.length} products · total {fmt(b.total)}
+                    {printed ? "🖨️ prints" : "🚫 not printing"} · {b.items.length} products · total {fmt(b.total)}
                     {mismatch ? ` · sheet says ${fmt(b.sheetTotal as number)}` : ""}
                   </span>
                 </div>
@@ -4048,9 +4131,9 @@ function LoadingSheetTab() {
               </div>
             );
           })}
-          {shown.length > 1 && (
+          {printable.length > 1 && (
             <div className="print:hidden rounded-2xl bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between">
-              <span className="text-sm font-bold">GRAND TOTAL · {shown.length} drivers</span>
+              <span className="text-sm font-bold">GRAND TOTAL of drivers that print · {printable.length} drivers</span>
               <span className="text-lg font-extrabold">{fmt(grand)}</span>
             </div>
           )}
