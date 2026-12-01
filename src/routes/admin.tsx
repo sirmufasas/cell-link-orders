@@ -2946,14 +2946,16 @@ const DEFAULT_PRODUCTION_LAYOUT: ProductionListLayout = {
   showSubtotal: true,
 };
 
-function ProductionListsTab() {
+// ============================================================================
+// SHEET vs APP CHECK PANEL — shown on every screen that reads the live sheet.
+// Green = the sheet and the app agree. Amber = leftovers (old orders still on
+// the sheet) or app orders that differ, with backed-up one-tap fixes.
+// A difference only shows once it is still there on a second check ~12s later
+// so an order that is half-way through being saved never raises a false alarm.
+// ============================================================================
+function SheetOrderCheckPanel() {
   const qc = useQueryClient();
-  const liveQuery = useQuery(liveSheetOrdersQuery);
-  const listsQ = useQuery(productionSheetListsQuery);
   const checkQ = useQuery(sheetOrderCheckQuery);
-  // A difference is only shown once it is still there on a second check ~12s
-  // later, so an order that is half-way through being saved (sheet written,
-  // app not yet, or the other way round) doesn't raise a false alarm.
   const prevCheckSigRef = useRef("");
   const [confirmedSig, setConfirmedSig] = useState("");
   const checkSig = useMemo(
@@ -2984,9 +2986,191 @@ function ProductionListsTab() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkQ.dataUpdatedAt]);
+
   const [fixBusy, setFixBusy] = useState<string | null>(null);
   const [fixMsg, setFixMsg] = useState<string | null>(null);
   const [showCheck, setShowCheck] = useState(true);
+
+  const check = checkQ.data;
+  const forDate = check?.forDate ?? "";
+  const dateLabelNice = (() => {
+    if (!forDate) return "…";
+    const [y, m, d] = forDate.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  })();
+  const rawIssueCount = (check?.leftovers.length ?? 0) + (check?.mismatches.length ?? 0);
+  const issuesConfirmed = rawIssueCount > 0 && confirmedSig === checkSig;
+  const issuePending = rawIssueCount > 0 && !issuesConfirmed;
+  const issueCount = issuesConfirmed ? rawIssueCount : 0;
+
+  async function runFix(kind: "remove" | "write", keys: string[], confirmText: string) {
+    const c = checkQ.data;
+    if (!c || !keys.length) return;
+    if (!window.confirm(`${confirmText}\n\nA backup of the affected rows is saved first.`)) return;
+    setFixBusy(kind);
+    setFixMsg(null);
+    try {
+      if (kind === "remove") {
+        const res = await removeLeftoversFromSheet({ data: { forDate: c.forDate, keys } });
+        setFixMsg(`✅ Removed from the sheet: ${res.removed.join(", ") || "nothing"}`);
+      } else {
+        const res = await writeAppOrdersToSheet({ data: { forDate: c.forDate, keys } });
+        setFixMsg(`✅ Written to the sheet: ${res.written.join(", ") || "nothing"}`);
+      }
+      await Promise.all([checkQ.refetch(), qc.invalidateQueries()]);
+    } catch (e) {
+      setFixMsg(`⚠️ ${(e as Error).message}`);
+    } finally {
+      setFixBusy(null);
+    }
+  }
+
+  return (
+      <div className="print:hidden">
+        {checkQ.isLoading ? (
+          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-500">
+            Checking this day's orders on the sheet against the app…
+          </div>
+        ) : checkQ.isError ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700">
+            Couldn't compare the sheet with the app. Tap Refresh to try again.
+          </div>
+        ) : issuePending ? (
+          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-500">
+            Double-checking a difference between the sheet and the app (an order may still be saving)…
+          </div>
+        ) : issueCount === 0 ? (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+            ✅ Sheet and app agree for {dateLabelNice} — {check?.sheetOrderCount ?? 0} orders on the sheet,{" "}
+            {check?.appOrderCount ?? 0} in the app. Only real orders are in these screens.
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowCheck((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left"
+            >
+              <span className="text-sm font-bold text-amber-900">
+                ⚠️ {issueCount} thing{issueCount === 1 ? "" : "s"} to check for {dateLabelNice}
+              </span>
+              <span className="text-xs font-bold text-amber-800">{showCheck ? "Hide ▲" : "Show ▼"}</span>
+            </button>
+            {showCheck && check && (
+              <div className="px-4 pb-3 space-y-3 border-t border-amber-200 pt-3">
+                {!check.authoritative && (
+                  <p className="text-xs font-semibold text-amber-900">
+                    The sheet is being cleared (5AM download) — fixes are paused for a few minutes.
+                  </p>
+                )}
+                {fixMsg && <p className="text-xs font-semibold text-slate-900">{fixMsg}</p>}
+
+                {check.leftovers.length > 0 && (
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <h4 className="text-xs font-extrabold text-slate-900">
+                        🧹 On the sheet but NO order for this day ({check.leftovers.length})
+                      </h4>
+                      <button
+                        type="button"
+                        disabled={!!fixBusy || !check.authoritative}
+                        onClick={() => void runFix("remove", check.leftovers.map((l) => l.key), `Remove ${check.leftovers.length} leftover order(s) from the sheet?`)}
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-white disabled:opacity-50"
+                      >
+                        {fixBusy === "remove" ? "Removing…" : "Remove all from sheet"}
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-600 mb-1.5">
+                      Same as the day before and nothing ordered in the app for this date — these inflate the totals.
+                    </p>
+                    <ul className="space-y-1">
+                      {check.leftovers.map((l) => (
+                        <li key={l.key} className="flex items-center justify-between gap-2 bg-white rounded-lg border border-amber-200 px-3 py-1.5 text-xs">
+                          <span className="font-bold text-slate-900">{l.name}</span>
+                          <span className="text-slate-500">{fmtQty(l.total)} items</span>
+                          <button
+                            type="button"
+                            disabled={!!fixBusy || !check.authoritative}
+                            onClick={() => void runFix("remove", [l.key], `Remove ${l.name}'s leftover order from the sheet?`)}
+                            className="font-bold text-red-600 disabled:opacity-50"
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {check.mismatches.length > 0 && (
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <h4 className="text-xs font-extrabold text-slate-900">
+                        🔄 App order differs from the sheet ({check.mismatches.length})
+                      </h4>
+                      <button
+                        type="button"
+                        disabled={!!fixBusy || !check.authoritative}
+                        onClick={() => void runFix("write", check.mismatches.map((m) => m.key), `Write ${check.mismatches.length} app order(s) onto the sheet (replaces those customers' sheet quantities)?`)}
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-white disabled:opacity-50"
+                      >
+                        {fixBusy === "write" ? "Writing…" : "Write all to sheet"}
+                      </button>
+                    </div>
+                    <ul className="space-y-1">
+                      {check.mismatches.map((m) => (
+                        <li key={m.key} className="bg-white rounded-lg border border-amber-200 px-3 py-1.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-slate-900">
+                              {m.name}{" "}
+                              <span className="font-semibold text-slate-500">
+                                · app {fmtQty(m.appTotal)} / sheet {fmtQty(m.sheetTotal)}
+                                {m.kind === "missing" ? " · missing on sheet" : ""}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              disabled={!!fixBusy || !check.authoritative}
+                              onClick={() => void runFix("write", [m.key], `Write ${m.name}'s app order onto the sheet (replaces their sheet quantities)?`)}
+                              className="font-bold text-red-600 disabled:opacity-50 whitespace-nowrap"
+                            >
+                              Write to sheet
+                            </button>
+                          </div>
+                          <div className="text-[11px] text-slate-600 mt-0.5">
+                            {m.diffs
+                              .slice(0, 6)
+                              .map((d) => `${d.product}: app ${fmtQty(d.app)} · sheet ${fmtQty(d.sheet)}`)
+                              .join("  |  ")}
+                            {m.diffs.length > 6 ? `  | +${m.diffs.length - 6} more` : ""}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="text-[11px] text-slate-500">
+                  Nothing changes on the sheet until you tap a button. Every fix saves a backup of the rows first.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+  );
+}
+
+function ProductionListsTab() {
+  const qc = useQueryClient();
+  const liveQuery = useQuery(liveSheetOrdersQuery);
+  const listsQ = useQuery(productionSheetListsQuery);
+  const checkQ = useQuery(sheetOrderCheckQuery);
   const [showLayout, setShowLayout] = useState(false);
   const freezerStateQ = useQuery(freezerListStateQuery);
 
@@ -3134,28 +3318,6 @@ function ProductionListsTab() {
     }
   }
 
-  async function runFix(kind: "remove" | "write", keys: string[], confirmText: string) {
-    const c = checkQ.data;
-    if (!c || !keys.length) return;
-    if (!window.confirm(`${confirmText}\n\nA backup of the affected rows is saved first.`)) return;
-    setFixBusy(kind);
-    setFixMsg(null);
-    try {
-      if (kind === "remove") {
-        const res = await removeLeftoversFromSheet({ data: { forDate: c.forDate, keys } });
-        setFixMsg(`✅ Removed from the sheet: ${res.removed.join(", ") || "nothing"}`);
-      } else {
-        const res = await writeAppOrdersToSheet({ data: { forDate: c.forDate, keys } });
-        setFixMsg(`✅ Written to the sheet: ${res.written.join(", ") || "nothing"}`);
-      }
-      await Promise.all([checkQ.refetch(), listsQ.refetch(), liveQuery.refetch()]);
-    } catch (e) {
-      setFixMsg(`⚠️ ${(e as Error).message}`);
-    } finally {
-      setFixBusy(null);
-    }
-  }
-
   async function handlePrint() {
     // Save the snapshot FIRST so even a refresh right after printing keeps it
     await persistPrintSnapshot();
@@ -3224,11 +3386,6 @@ function ProductionListsTab() {
         timeZone: "Africa/Johannesburg",
       })
     : "";
-  const check = checkQ.data;
-  const rawIssueCount = (check?.leftovers.length ?? 0) + (check?.mismatches.length ?? 0);
-  const issuesConfirmed = rawIssueCount > 0 && confirmedSig === checkSig;
-  const issuePending = rawIssueCount > 0 && !issuesConfirmed;
-  const issueCount = issuesConfirmed ? rawIssueCount : 0;
   const freezerSum = Math.round(Array.from(freezerTotals.values()).reduce((a, b) => a + b, 0) * 1000) / 1000;
   const bakerySum = Math.round(Array.from(bakeryTotals.values()).reduce((a, b) => a + b, 0) * 1000) / 1000;
 
@@ -3335,137 +3492,7 @@ function ProductionListsTab() {
       </div>
 
       {/* ============ CHECK: sheet vs app ============ */}
-      <div className="print:hidden">
-        {checkQ.isLoading ? (
-          <div className="rounded-2xl border border-[#e8dcc8] bg-white px-4 py-2.5 text-xs text-[#8b6f4e]">
-            Checking this day's orders on the sheet against the app…
-          </div>
-        ) : checkQ.isError ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700">
-            Couldn't compare the sheet with the app. Tap Refresh to try again.
-          </div>
-        ) : issuePending ? (
-          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-500">
-            Double-checking a difference between the sheet and the app (an order may still be saving)…
-          </div>
-        ) : issueCount === 0 ? (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
-            ✅ Sheet and app agree for {dateLabelNice} — {check?.sheetOrderCount ?? 0} orders on the sheet,{" "}
-            {check?.appOrderCount ?? 0} in the app. Only real orders are in these lists.
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-amber-300 bg-amber-50 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowCheck((v) => !v)}
-              className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left"
-            >
-              <span className="text-sm font-bold text-amber-900">
-                ⚠️ {issueCount} thing{issueCount === 1 ? "" : "s"} to check for {dateLabelNice}
-              </span>
-              <span className="text-xs font-bold text-amber-800">{showCheck ? "Hide ▲" : "Show ▼"}</span>
-            </button>
-            {showCheck && check && (
-              <div className="px-4 pb-3 space-y-3 border-t border-amber-200 pt-3">
-                {!check.authoritative && (
-                  <p className="text-xs font-semibold text-amber-900">
-                    The sheet is being cleared (5AM download) — fixes are paused for a few minutes.
-                  </p>
-                )}
-                {fixMsg && <p className="text-xs font-semibold text-[#2a1810]">{fixMsg}</p>}
-
-                {check.leftovers.length > 0 && (
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                      <h4 className="text-xs font-extrabold text-[#2a1810]">
-                        🧹 On the sheet but NO order for this day ({check.leftovers.length})
-                      </h4>
-                      <button
-                        type="button"
-                        disabled={!!fixBusy || !check.authoritative}
-                        onClick={() => void runFix("remove", check.leftovers.map((l) => l.key), `Remove ${check.leftovers.length} leftover order(s) from the sheet?`)}
-                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#2a1810] text-white disabled:opacity-50"
-                      >
-                        {fixBusy === "remove" ? "Removing…" : "Remove all from sheet"}
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-[#6b5544] mb-1.5">
-                      Same as the day before and nothing ordered in the app for this date — these inflate the totals.
-                    </p>
-                    <ul className="space-y-1">
-                      {check.leftovers.map((l) => (
-                        <li key={l.key} className="flex items-center justify-between gap-2 bg-white rounded-lg border border-amber-200 px-3 py-1.5 text-xs">
-                          <span className="font-bold text-[#2a1810]">{l.name}</span>
-                          <span className="text-[#8b6f4e]">{fmtQty(l.total)} items</span>
-                          <button
-                            type="button"
-                            disabled={!!fixBusy || !check.authoritative}
-                            onClick={() => void runFix("remove", [l.key], `Remove ${l.name}'s leftover order from the sheet?`)}
-                            className="font-bold text-[#c8362b] disabled:opacity-50"
-                          >
-                            Remove
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {check.mismatches.length > 0 && (
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                      <h4 className="text-xs font-extrabold text-[#2a1810]">
-                        🔄 App order differs from the sheet ({check.mismatches.length})
-                      </h4>
-                      <button
-                        type="button"
-                        disabled={!!fixBusy || !check.authoritative}
-                        onClick={() => void runFix("write", check.mismatches.map((m) => m.key), `Write ${check.mismatches.length} app order(s) onto the sheet (replaces those customers' sheet quantities)?`)}
-                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#2a1810] text-white disabled:opacity-50"
-                      >
-                        {fixBusy === "write" ? "Writing…" : "Write all to sheet"}
-                      </button>
-                    </div>
-                    <ul className="space-y-1">
-                      {check.mismatches.map((m) => (
-                        <li key={m.key} className="bg-white rounded-lg border border-amber-200 px-3 py-1.5 text-xs">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-[#2a1810]">
-                              {m.name}{" "}
-                              <span className="font-semibold text-[#8b6f4e]">
-                                · app {fmtQty(m.appTotal)} / sheet {fmtQty(m.sheetTotal)}
-                                {m.kind === "missing" ? " · missing on sheet" : ""}
-                              </span>
-                            </span>
-                            <button
-                              type="button"
-                              disabled={!!fixBusy || !check.authoritative}
-                              onClick={() => void runFix("write", [m.key], `Write ${m.name}'s app order onto the sheet (replaces their sheet quantities)?`)}
-                              className="font-bold text-[#c8362b] disabled:opacity-50 whitespace-nowrap"
-                            >
-                              Write to sheet
-                            </button>
-                          </div>
-                          <div className="text-[11px] text-[#6b5544] mt-0.5">
-                            {m.diffs
-                              .slice(0, 6)
-                              .map((d) => `${d.product}: app ${fmtQty(d.app)} · sheet ${fmtQty(d.sheet)}`)
-                              .join("  |  ")}
-                            {m.diffs.length > 6 ? `  | +${m.diffs.length - 6} more` : ""}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <p className="text-[11px] text-[#8b6f4e]">
-                  Nothing changes on the sheet until you tap a button. Every fix saves a backup of the rows first.
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      <SheetOrderCheckPanel />
 
       {/* ============ LIST SWITCH ============ */}
       <div className="print:hidden grid grid-cols-2 gap-2.5">
@@ -3906,6 +3933,8 @@ function LoadingSheetTab() {
           </p>
         )}
       </div>
+
+      <SheetOrderCheckPanel />
 
       {/* Driver chips + tools */}
       <div className="print:hidden rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 space-y-2">
@@ -4369,6 +4398,8 @@ function KotaJoeTab() {
           body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
       `}</style>
+
+      {source === "live" && <SheetOrderCheckPanel />}
 
       {/* Screen-only toolbar */}
       <div className="bg-white rounded-2xl border border-[#e8dcc8] p-3.5 shadow-sm space-y-2 print:hidden">
@@ -6513,6 +6544,8 @@ function PrintSheetTab() {
           }
         }
       `}</style>
+
+      {selectedPrintDate === "__live__" && <SheetOrderCheckPanel />}
 
       {/* Screen-only toolbar */}
       <div className="bg-white rounded-2xl border border-[#e8dcc8] p-3.5 shadow-sm space-y-2.5 print:hidden">
