@@ -13,7 +13,7 @@ import {
   clearOldOrderHistory, savePrintSheetState, createCustomerInSheet, type LiveSheetCustomerOrder,
   getCustomerInvoiceTypes, setCustomerInvoiceType,
   getFreezerListState, saveFreezerListState, getProductionSheetLists,
-  getSheetOrderCheck, removeLeftoversFromSheet, writeAppOrdersToSheet,
+  getSheetOrderCheck, removeLeftoversFromSheet, writeAppOrdersToSheet, getLoadingSheet,
 } from "@/lib/bakery.functions";
 import { primeAlertAudio, shoutAlert } from "@/lib/alertSound";
 
@@ -42,6 +42,12 @@ const sheetOrderCheckQuery = queryOptions({
   queryFn: () => getSheetOrderCheck(),
   staleTime: 20_000,
   refetchInterval: 60_000,
+});
+const loadingSheetQuery = queryOptions({
+  queryKey: ["loading-sheet"],
+  queryFn: () => getLoadingSheet(),
+  staleTime: 10_000,
+  refetchInterval: 30_000,
 });
 const invoiceTypesQuery = queryOptions({
   queryKey: ["invoice-types"],
@@ -86,6 +92,7 @@ type AdminTab =
   | "print"
   | "kota"
   | "production"
+  | "loading"
   | "history"
   | "analytics"
   | "estimates"
@@ -113,6 +120,7 @@ const PROTECTED_TABS: AdminTab[] = [
   "print",
   "kota",
   "production",
+  "loading",
   "analytics",
   "estimates",
   "stocks",
@@ -443,6 +451,7 @@ function AdminPage() {
         "print",
         "kota",
         "production",
+        "loading",
         "history",
         "analytics",
         "estimates",
@@ -1060,7 +1069,7 @@ function AdminPage() {
         </section>
 
         <div className="flex gap-1 bg-white border border-[#e8dcc8] rounded-xl p-1 w-fit flex-wrap print:hidden">
-          {(["customers", "manual", "linked", "print", "kota", "production", "history", "analytics", "estimates", "stocks", "drivers"] as const).map((t) => (
+          {(["customers", "manual", "linked", "print", "kota", "production", "loading", "history", "analytics", "estimates", "stocks", "drivers"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -1080,6 +1089,8 @@ function AdminPage() {
                 ? "🔥 Kota Joe"
                 : t === "production"
                 ? "🏭 Production"
+                : t === "loading"
+                ? "📦 Loading Sheet"
                 : t === "history"
                 ? "Order History"
                 : t === "analytics"
@@ -1319,6 +1330,7 @@ function AdminPage() {
         {tab === "kota" && <KotaJoeTab />}
 
         {tab === "production" && <ProductionListsTab />}
+        {tab === "loading" && <LoadingSheetTab />}
 
         {tab === "history" && (
           <section className="space-y-4">
@@ -2939,6 +2951,39 @@ function ProductionListsTab() {
   const liveQuery = useQuery(liveSheetOrdersQuery);
   const listsQ = useQuery(productionSheetListsQuery);
   const checkQ = useQuery(sheetOrderCheckQuery);
+  // A difference is only shown once it is still there on a second check ~12s
+  // later, so an order that is half-way through being saved (sheet written,
+  // app not yet, or the other way round) doesn't raise a false alarm.
+  const prevCheckSigRef = useRef("");
+  const [confirmedSig, setConfirmedSig] = useState("");
+  const checkSig = useMemo(
+    () =>
+      checkQ.data
+        ? JSON.stringify([
+            checkQ.data.forDate,
+            checkQ.data.leftovers.map((l) => `${l.key}:${l.total}`),
+            checkQ.data.mismatches.map((m) => `${m.key}:${m.appTotal}/${m.sheetTotal}`),
+          ])
+        : "",
+    [checkQ.data],
+  );
+  useEffect(() => {
+    const d = checkQ.data;
+    if (!d) return;
+    if (d.leftovers.length === 0 && d.mismatches.length === 0) {
+      prevCheckSigRef.current = "";
+      setConfirmedSig("");
+      return;
+    }
+    if (prevCheckSigRef.current === checkSig) {
+      setConfirmedSig(checkSig);
+      return;
+    }
+    prevCheckSigRef.current = checkSig;
+    const t = setTimeout(() => void checkQ.refetch(), 12000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkQ.dataUpdatedAt]);
   const [fixBusy, setFixBusy] = useState<string | null>(null);
   const [fixMsg, setFixMsg] = useState<string | null>(null);
   const [showCheck, setShowCheck] = useState(true);
@@ -3180,7 +3225,10 @@ function ProductionListsTab() {
       })
     : "";
   const check = checkQ.data;
-  const issueCount = (check?.leftovers.length ?? 0) + (check?.mismatches.length ?? 0);
+  const rawIssueCount = (check?.leftovers.length ?? 0) + (check?.mismatches.length ?? 0);
+  const issuesConfirmed = rawIssueCount > 0 && confirmedSig === checkSig;
+  const issuePending = rawIssueCount > 0 && !issuesConfirmed;
+  const issueCount = issuesConfirmed ? rawIssueCount : 0;
   const freezerSum = Math.round(Array.from(freezerTotals.values()).reduce((a, b) => a + b, 0) * 1000) / 1000;
   const bakerySum = Math.round(Array.from(bakeryTotals.values()).reduce((a, b) => a + b, 0) * 1000) / 1000;
 
@@ -3218,6 +3266,11 @@ function ProductionListsTab() {
     </th>
   );
 
+  // Clean light theme: cool blue for the freezer, warm amber for the bakery.
+  const theme = isFreezerView
+    ? { accent: "#0284c7", accentDark: "#075985", soft: "#e0f2fe", ring: "border-sky-500", topBar: "border-t-sky-500", btn: "bg-sky-600 hover:bg-sky-700" }
+    : { accent: "#d97706", accentDark: "#92400e", soft: "#fef3c7", ring: "border-amber-500", topBar: "border-t-amber-500", btn: "bg-amber-600 hover:bg-amber-700" };
+
   const fmtMoneyLike = (n: number) => (n < 0 ? `−${fmtQty(Math.abs(n))}` : fmtQty(n));
 
   return (
@@ -3233,29 +3286,29 @@ function ProductionListsTab() {
           *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
           body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
           .pl-table th, .pl-table td { border: 1px solid #434343 !important; background: #fff !important; color: #000 !important; }
-          .pl-table thead th { background: #dfe8f3 !important; }
-          .pl-table tr.pl-total td { background: #dfe8f3 !important; }
-          .pl-table tr.pl-new td { background: #fdecea !important; }
+          .pl-table thead th { background: #e2e8f0 !important; }
+          .pl-table tr.pl-total td { background: #e2e8f0 !important; }
+          .pl-table tr.pl-new td { background: #fef9c3 !important; }
         }
         .pl-table { border-collapse: collapse; }
-        .pl-table th, .pl-table td { border: 1px solid #b9a98f; }
-        .pl-table thead th { background: #f6efe2; color: #6b5544; border-bottom: 2px solid #8b6f4e; }
-        .pl-table tbody tr:nth-child(even) td { background: #fffaf2; }
-        .pl-table tbody tr.pl-new td { background: #fdecea; }
-        .pl-table tbody tr.pl-total td { background: #2a1810; color: #fff; border-color: #2a1810; }
+        .pl-table th, .pl-table td { border: 1px solid #94a3b8; }
+        .pl-table thead th { background: #e2e8f0; color: #334155; border-bottom: 2px solid #475569; }
+        .pl-table tbody tr:nth-child(even) td { background: #f8fafc; }
+        .pl-table tbody tr.pl-new td { background: #fef9c3; }
+        .pl-table tbody tr.pl-total td { background: #1e293b; color: #fff; border-color: #1e293b; }
       `}</style>
 
       {/* ============ SCREEN-ONLY HEADER ============ */}
-      <div className="print:hidden rounded-2xl bg-gradient-to-br from-[#2a1810] to-[#5a3320] text-white p-4 shadow-sm">
+      <div className={`print:hidden rounded-2xl bg-white border border-slate-200 border-t-4 ${theme.topBar} p-4 shadow-sm`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[11px] font-bold tracking-widest text-[#e8c9a0]">🏭 PRODUCTION LISTS · ORDERS FOR</div>
-            <div className="text-xl sm:text-2xl font-extrabold leading-tight mt-0.5">{dateLabelNice}</div>
+            <div className="text-[11px] font-bold tracking-widest text-slate-500">🏭 PRODUCTION LISTS · ORDERS FOR</div>
+            <div className="text-xl sm:text-2xl font-extrabold leading-tight mt-0.5 text-slate-900">{dateLabelNice}</div>
             <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                 📄 {liveQuery.data?.sheetLabel ?? listsQ.data?.sheetLabel ?? ""} sheet
               </span>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                 🕒 read from sheet {readAt ? `at ${readAt}` : "…"} · auto-refresh 30s
               </span>
             </div>
@@ -3265,7 +3318,7 @@ function ProductionListsTab() {
               type="button"
               onClick={() => void Promise.all([liveQuery.refetch(), listsQ.refetch(), checkQ.refetch()])}
               disabled={liveQuery.isFetching || listsQ.isFetching || checkQ.isFetching}
-              className="text-xs font-bold px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 transition disabled:opacity-60"
+              className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 transition disabled:opacity-60"
             >
               {liveQuery.isFetching || listsQ.isFetching || checkQ.isFetching ? "Refreshing…" : "↻ Refresh"}
             </button>
@@ -3273,7 +3326,7 @@ function ProductionListsTab() {
               type="button"
               onClick={() => void handlePrint()}
               disabled={rows.length === 0}
-              className="text-sm font-extrabold px-4 py-2 rounded-xl bg-[#c8362b] hover:bg-[#e04336] text-white shadow transition disabled:opacity-50"
+              className={`text-sm font-extrabold px-4 py-2 rounded-xl ${theme.btn} text-white shadow transition disabled:opacity-50`}
             >
               🖨️ Print {isFreezerView ? "Freezer" : "Bakery"} List
             </button>
@@ -3290,6 +3343,10 @@ function ProductionListsTab() {
         ) : checkQ.isError ? (
           <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700">
             Couldn't compare the sheet with the app. Tap Refresh to try again.
+          </div>
+        ) : issuePending ? (
+          <div className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-500">
+            Double-checking a difference between the sheet and the app (an order may still be saving)…
           </div>
         ) : issueCount === 0 ? (
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
@@ -3424,34 +3481,34 @@ function ProductionListsTab() {
               onClick={() => setSubView(v.id)}
               className={`text-left rounded-2xl border-2 p-3 transition ${
                 active
-                  ? "border-[#c8362b] bg-white shadow-md"
-                  : "border-[#e8dcc8] bg-[#fdf8f1] hover:bg-white"
+                  ? `${v.id === "freezer" ? "border-sky-500" : "border-amber-500"} bg-white shadow-md`
+                  : "border-slate-200 bg-slate-50 hover:bg-white"
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-sm font-extrabold text-[#2a1810]">
+                <span className="text-sm font-extrabold text-slate-900">
                   {v.icon} {v.name} list
                 </span>
-                {active && <span className="text-[10px] font-bold text-[#c8362b]">SHOWING</span>}
+                {active && <span className="text-[10px] font-bold" style={{ color: v.id === "freezer" ? "#0284c7" : "#d97706" }}>SHOWING</span>}
               </div>
               <div className="mt-1 flex items-baseline gap-3">
-                <span className="text-2xl font-extrabold text-[#2a1810]">{v.rows}</span>
-                <span className="text-xs text-[#8b6f4e]">products · total {fmtMoneyLike(v.sum)}</span>
+                <span className="text-2xl font-extrabold text-slate-900">{v.rows}</span>
+                <span className="text-xs text-slate-500">products · total {fmtMoneyLike(v.sum)}</span>
               </div>
-              <div className="text-[10px] font-semibold text-[#a58b6c] mt-0.5">reads: {v.src}</div>
+              <div className="text-[10px] font-semibold text-slate-400 mt-0.5">reads: {v.src}</div>
             </button>
           );
         })}
       </div>
 
       {/* ============ TOOLS ============ */}
-      <div className="print:hidden rounded-2xl border border-[#e8dcc8] bg-white px-3.5 py-2.5 space-y-2">
+      <div className="print:hidden rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] text-[#6b5544]">
+          <p className="text-[11px] text-slate-600">
             <strong>QUANTITY</strong> = new since your last print · <strong>SUBTOTAL</strong> = full total on the sheet ·{" "}
             {newCount > 0 ? (
-              <span className="font-bold text-[#c8362b]">
-                🔴 {newCount} product{newCount === 1 ? "" : "s"} new since the last print
+              <span className="font-bold text-amber-700">
+                🟡 {newCount} product{newCount === 1 ? "" : "s"} new since the last print
               </span>
             ) : (
               "nothing new since the last print"
@@ -3569,7 +3626,7 @@ function ProductionListsTab() {
       {rows.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#e8dcc8] p-10 text-center print:hidden">
           <div className="text-3xl mb-2">{isFreezerView ? "🧊" : "🍞"}</div>
-          <p className="text-sm font-bold text-[#2a1810]">
+          <p className="text-sm font-bold text-slate-900">
             Nothing to {isFreezerView ? "freeze" : "bake"} for {dateLabelNice}
           </p>
           <p className="text-xs text-[#8b6f4e] mt-1">
@@ -3577,12 +3634,12 @@ function ProductionListsTab() {
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-[#e8dcc8] shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none">
-          <div className="print:hidden flex items-center justify-between px-4 py-2.5 border-b border-[#efe5d3]">
-            <h3 className="text-sm font-extrabold text-[#2a1810]">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none">
+          <div className="print:hidden flex items-center justify-between px-4 py-2.5 border-b border-slate-200" style={{ background: theme.soft }}>
+            <h3 className="text-sm font-extrabold" style={{ color: theme.accentDark }}>
               {isFreezerView ? "🧊 Freezer list" : "🍞 Bakery list"}
             </h3>
-            <span className="text-[11px] font-semibold text-[#8b6f4e]">
+            <span className="text-[11px] font-semibold text-slate-600">
               {rows.length} products · Q {fmtMoneyLike(totQty)}
               {layout.showSubtotal ? ` · Subtotal ${fmtMoneyLike(totSub)}` : ""}
             </span>
@@ -3613,13 +3670,13 @@ function ProductionListsTab() {
                   const isNew = r.sincePrint !== 0;
                   return (
                     <tr key={r.name} className={isNew ? "pl-new" : undefined}>
-                      <td style={{ ...tdStyle, fontWeight: isNew ? 700 : 500, color: "#2a1810" }}>{r.name}</td>
+                      <td style={{ ...tdStyle, fontWeight: isNew ? 700 : 500, color: "#0f172a" }}>{r.name}</td>
                       <td
                         style={{
                           ...tdStyle,
                           textAlign: "center",
                           fontWeight: isNew ? 800 : 400,
-                          color: isNew ? "#c8362b" : "#a58b6c",
+                          color: isNew ? "#0f172a" : "#94a3b8",
                         }}
                       >
                         {fmtMoneyLike(r.sincePrint)}
@@ -3630,7 +3687,7 @@ function ProductionListsTab() {
                             ...tdStyle,
                             textAlign: "center",
                             fontWeight: 800,
-                            color: r.total < 0 ? "#c8362b" : "#2a1810",
+                            color: r.total < 0 ? "#dc2626" : "#0f172a",
                           }}
                         >
                           {fmtMoneyLike(r.total)}
@@ -3657,6 +3714,354 @@ function ProductionListsTab() {
       )}
     </section>
   );
+}
+
+// ============================================================================
+// LOADING SHEET TAB — reads the sheet's own "LOADING SHEET" tab (Driver /
+// Product / Sum of Quantity) and shows it as a printable sheet with grid
+// lines, one block per driver (each driver can print on its own page).
+// ============================================================================
+const LOADING_LAYOUT_KEY = "bakery_loading_sheet_layout_v1";
+type LoadingLayout = {
+  fontSizePx: number;
+  marginTopBottomMm: number;
+  marginLeftRightMm: number;
+  hideZero: boolean;
+  pagePerDriver: boolean;
+  colWidths: [number, number];
+};
+const DEFAULT_LOADING_LAYOUT: LoadingLayout = {
+  fontSizePx: 16,
+  marginTopBottomMm: 10,
+  marginLeftRightMm: 10,
+  hideZero: true,
+  pagePerDriver: true,
+  colWidths: [420, 120],
+};
+
+function LoadingSheetTab() {
+  const loadingQ = useQuery(loadingSheetQuery);
+  const liveQuery = useQuery(liveSheetOrdersQuery);
+  const [driverFilter, setDriverFilter] = useState<string>("__all__");
+  const [showLayout, setShowLayout] = useState(false);
+
+  const [layout, setLayout] = useState<LoadingLayout>(() => {
+    if (typeof window === "undefined") return DEFAULT_LOADING_LAYOUT;
+    try {
+      const raw = localStorage.getItem(LOADING_LAYOUT_KEY);
+      if (!raw) return DEFAULT_LOADING_LAYOUT;
+      const p = JSON.parse(raw) as Partial<LoadingLayout>;
+      return {
+        ...DEFAULT_LOADING_LAYOUT,
+        ...p,
+        colWidths:
+          Array.isArray(p.colWidths) && p.colWidths.length === 2
+            ? (p.colWidths as [number, number])
+            : DEFAULT_LOADING_LAYOUT.colWidths,
+      };
+    } catch {
+      return DEFAULT_LOADING_LAYOUT;
+    }
+  });
+  function updateLayout(patch: Partial<LoadingLayout>) {
+    setLayout((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem(LOADING_LAYOUT_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }
+
+  const forDate = liveQuery.data?.forDate ?? "";
+  const dateLabelNice = (() => {
+    if (!forDate) return "…";
+    const [y, m, d] = forDate.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  })();
+  const readAt = loadingQ.data?.fetchedAt
+    ? new Date(loadingQ.data.fetchedAt).toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Africa/Johannesburg",
+      })
+    : "";
+
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
+  const blocks = useMemo(() => {
+    return (loadingQ.data?.drivers ?? [])
+      .map((d) => {
+        const items = d.items.filter((i) => (layout.hideZero ? i.quantity !== 0 : true));
+        return {
+          driver: d.driver,
+          items,
+          total: r3(items.reduce((a, b) => a + b.quantity, 0)),
+          sheetTotal: d.sheetTotal,
+        };
+      })
+      .filter((b) => b.items.length > 0);
+  }, [loadingQ.data, layout.hideZero]);
+
+  const shown = driverFilter === "__all__" ? blocks : blocks.filter((b) => b.driver === driverFilter);
+  const grand = r3(shown.reduce((a, b) => a + b.total, 0));
+  const fs = layout.fontSizePx;
+  const fmt = (n: number) => (n < 0 ? `−${fmtQty(Math.abs(n))}` : fmtQty(n));
+  const widthPx = layout.colWidths[0] + layout.colWidths[1];
+
+  if (loadingQ.isLoading) {
+    return (
+      <section className="space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+          Loading the LOADING SHEET…
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="space-y-3 print:space-y-0">
+      <style>{`
+        @media print {
+          @page { size: A4 portrait; margin: ${layout.marginTopBottomMm}mm ${layout.marginLeftRightMm}mm; }
+          html, body, #root, main, section, div { overflow: visible !important; scrollbar-width: none !important; }
+          *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+          body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          .ls-table th, .ls-table td { border: 1px solid #434343 !important; background: #fff !important; color: #000 !important; }
+          .ls-table thead th, .ls-table tr.ls-total td { background: #d1fae5 !important; }
+          .ls-block { break-inside: avoid; }
+          .ls-break { break-after: page; }
+        }
+        .ls-table { border-collapse: collapse; }
+        .ls-table th, .ls-table td { border: 1px solid #94a3b8; }
+        .ls-table thead th { background: #d1fae5; color: #065f46; border-bottom: 2px solid #475569; }
+        .ls-table tbody tr:nth-child(even) td { background: #f8fafc; }
+        .ls-table tr.ls-total td { background: #d1fae5; font-weight: 800; }
+      `}</style>
+
+      {/* Header */}
+      <div className="print:hidden rounded-2xl bg-white border border-slate-200 border-t-4 border-t-emerald-500 p-4 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-bold tracking-widest text-slate-500">📦 LOADING SHEET · ORDERS FOR</div>
+            <div className="text-xl sm:text-2xl font-extrabold leading-tight mt-0.5 text-slate-900">{dateLabelNice}</div>
+            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                📄 {loadingQ.data?.sheetLabel ?? ""} sheet · tab LOADING SHEET
+              </span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                🕒 read {readAt ? `at ${readAt}` : "…"} · auto-refresh 30s
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void Promise.all([loadingQ.refetch(), liveQuery.refetch()])}
+              disabled={loadingQ.isFetching}
+              className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 transition disabled:opacity-60"
+            >
+              {loadingQ.isFetching ? "Refreshing…" : "↻ Refresh"}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              disabled={shown.length === 0}
+              className="text-sm font-extrabold px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow transition disabled:opacity-50"
+            >
+              🖨️ Print {driverFilter === "__all__" ? "all drivers" : driverFilter}
+            </button>
+          </div>
+        </div>
+        {loadingQ.isError && (
+          <p className="mt-2 text-xs font-semibold text-red-700">
+            Couldn't read the LOADING SHEET tab. Tap Refresh to try again.
+          </p>
+        )}
+      </div>
+
+      {/* Driver chips + tools */}
+      <div className="print:hidden rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 space-y-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[{ id: "__all__", label: `All drivers (${blocks.length})`, sub: fmt(r3(blocks.reduce((a, b) => a + b.total, 0))) }, ...blocks.map((b) => ({ id: b.driver, label: b.driver, sub: fmt(b.total) }))].map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setDriverFilter(c.id)}
+              className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
+                driverFilter === c.id
+                  ? "bg-emerald-600 text-white border-emerald-600"
+                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {c.label} <span className={driverFilter === c.id ? "text-emerald-100" : "text-slate-400"}>· {c.sub}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <p className="text-[11px] text-slate-600">
+            Read straight from the <strong>LOADING SHEET</strong> tab · {hideZeroText(layout.hideZero)}
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowLayout((v) => !v)}
+            className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
+              showLayout ? "bg-slate-800 text-white border-slate-800" : "border-slate-300 text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            ⚙ Layout
+          </button>
+        </div>
+        {showLayout && (
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => updateLayout({ hideZero: !layout.hideZero })}
+              className={`text-xs font-bold px-3 py-1.5 rounded-xl border ${layout.hideZero ? "bg-slate-800 text-white border-slate-800" : "border-slate-300 text-slate-700"}`}
+            >
+              {layout.hideZero ? "✓ Zeros hidden" : "Zeros shown"}
+            </button>
+            <button
+              type="button"
+              onClick={() => updateLayout({ pagePerDriver: !layout.pagePerDriver })}
+              className={`text-xs font-bold px-3 py-1.5 rounded-xl border ${layout.pagePerDriver ? "bg-slate-800 text-white border-slate-800" : "border-slate-300 text-slate-700"}`}
+            >
+              {layout.pagePerDriver ? "✓ New page per driver" : "All drivers on one flow"}
+            </button>
+            <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-1.5 py-1">
+              <span className="text-[11px] font-bold text-slate-600">Font</span>
+              <button type="button" onClick={() => updateLayout({ fontSizePx: Math.max(10, fs - 1) })} className="w-6 h-6 rounded-lg bg-white border border-slate-200 font-bold text-xs">−</button>
+              <span className="text-xs font-bold w-9 text-center">{fs}px</span>
+              <button type="button" onClick={() => updateLayout({ fontSizePx: Math.min(28, fs + 1) })} className="w-6 h-6 rounded-lg bg-white border border-slate-200 font-bold text-xs">+</button>
+            </div>
+            <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+              Product col
+              <input
+                type="number"
+                min={120}
+                max={800}
+                value={layout.colWidths[0]}
+                onChange={(e) => updateLayout({ colWidths: [Math.max(120, Math.min(800, Number(e.target.value) || 120)), layout.colWidths[1]] })}
+                className="w-16 text-xs font-bold bg-transparent focus:outline-none"
+              />
+              px
+            </label>
+            <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+              Qty col
+              <input
+                type="number"
+                min={60}
+                max={300}
+                value={layout.colWidths[1]}
+                onChange={(e) => updateLayout({ colWidths: [layout.colWidths[0], Math.max(60, Math.min(300, Number(e.target.value) || 60))] })}
+                className="w-14 text-xs font-bold bg-transparent focus:outline-none"
+              />
+              px
+            </label>
+            <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+              ↕ margins
+              <input type="number" min={0} max={40} value={layout.marginTopBottomMm}
+                onChange={(e) => updateLayout({ marginTopBottomMm: Math.max(0, Math.min(40, Number(e.target.value) || 0)) })}
+                className="w-12 text-xs font-bold bg-transparent focus:outline-none" />
+              mm
+            </label>
+            <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+              ↔ margins
+              <input type="number" min={0} max={40} value={layout.marginLeftRightMm}
+                onChange={(e) => updateLayout({ marginLeftRightMm: Math.max(0, Math.min(40, Number(e.target.value) || 0)) })}
+                className="w-12 text-xs font-bold bg-transparent focus:outline-none" />
+              mm
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Reset the loading sheet layout to default?")) updateLayout({ ...DEFAULT_LOADING_LAYOUT });
+              }}
+              className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50"
+            >
+              ↺ Reset layout
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Blocks */}
+      {shown.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center print:hidden">
+          <div className="text-3xl mb-2">📦</div>
+          <p className="text-sm font-bold text-slate-900">Nothing to load for {dateLabelNice}</p>
+          <p className="text-xs text-slate-500 mt-1">When the LOADING SHEET tab has quantities they appear here.</p>
+        </div>
+      ) : (
+        <div className="space-y-4 print:space-y-0">
+          {shown.map((b, idx) => {
+            const last = idx === shown.length - 1;
+            const mismatch = b.sheetTotal !== null && layout.hideZero === false && r3(b.sheetTotal) !== b.total;
+            return (
+              <div
+                key={b.driver}
+                className={`ls-block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none ${
+                  layout.pagePerDriver && !last ? "ls-break" : "print:mb-6"
+                }`}
+              >
+                <div className="px-4 py-2.5 border-b border-slate-200 bg-emerald-50 flex items-center justify-between print:bg-white print:px-0">
+                  <h3 className="font-extrabold text-emerald-900 print:text-black" style={{ fontSize: fs + 2 }}>
+                    📦 {b.driver}
+                    <span className="hidden print:inline"> — LOADING SHEET — {dateLabelNice}</span>
+                  </h3>
+                  <span className="text-[11px] font-semibold text-slate-600 print:hidden">
+                    {b.items.length} products · total {fmt(b.total)}
+                    {mismatch ? ` · sheet says ${fmt(b.sheetTotal as number)}` : ""}
+                  </span>
+                </div>
+                <div className="overflow-x-auto print:overflow-visible">
+                  <table className="ls-table" style={{ tableLayout: "fixed", width: widthPx }}>
+                    <colgroup>
+                      <col style={{ width: layout.colWidths[0] }} />
+                      <col style={{ width: layout.colWidths[1] }} />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th style={{ padding: "8px 10px", fontSize: Math.max(11, fs - 2), textAlign: "left" }}>PRODUCT</th>
+                        <th style={{ padding: "8px 10px", fontSize: Math.max(11, fs - 2), textAlign: "center" }}>QUANTITY</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {b.items.map((it, i) => (
+                        <tr key={`${it.product}-${i}`}>
+                          <td style={{ padding: "5px 10px", fontSize: fs, fontWeight: 500, color: "#0f172a", wordBreak: "break-word" }}>{it.product}</td>
+                          <td style={{ padding: "5px 10px", fontSize: fs, fontWeight: 800, textAlign: "center", color: it.quantity < 0 ? "#dc2626" : "#0f172a" }}>{fmt(it.quantity)}</td>
+                        </tr>
+                      ))}
+                      <tr className="ls-total">
+                        <td style={{ padding: "6px 10px", fontSize: fs }}>{b.driver} TOTAL</td>
+                        <td style={{ padding: "6px 10px", fontSize: fs + 1, textAlign: "center" }}>{fmt(b.total)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })}
+          {shown.length > 1 && (
+            <div className="print:hidden rounded-2xl bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between">
+              <span className="text-sm font-bold">GRAND TOTAL · {shown.length} drivers</span>
+              <span className="text-lg font-extrabold">{fmt(grand)}</span>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function hideZeroText(hide: boolean) {
+  return hide ? "zero rows hidden (minus figures show)" : "all rows shown";
 }
 
 // ============================================================================
@@ -6756,21 +7161,21 @@ function PrintHalfRowCells({
           style={{
             ...baseCellStyle,
             backgroundColor: "#dfe8f3",
-            border: "1px solid #9e9e9e",
+            border: "1px solid #555555",
           }}
         />
         <td
           style={{
             ...baseCellStyle,
             backgroundColor: "#ffffff",
-            border: "1px solid #b7b7b7",
+            border: "1px solid #555555",
           }}
         />
         <td
           style={{
             ...baseCellStyle,
             backgroundColor: "#ffffff",
-            border: "1px solid #b7b7b7",
+            border: "1px solid #555555",
           }}
         />
       </>
@@ -6788,7 +7193,7 @@ function PrintHalfRowCells({
             borderTop: "1px solid #434343",
             borderBottom: "1px solid #434343",
             borderLeft: "1px solid #434343",
-            borderRight: "1px solid #9e9e9e",
+            borderRight: "1px solid #555555",
           }}
         />
         <td
@@ -6797,8 +7202,8 @@ function PrintHalfRowCells({
             backgroundColor: "#dfe8f3",
             borderTop: "1px solid #434343",
             borderBottom: "1px solid #434343",
-            borderLeft: "1px solid #9e9e9e",
-            borderRight: "1px solid #9e9e9e",
+            borderLeft: "1px solid #555555",
+            borderRight: "1px solid #555555",
           }}
         />
         <td
@@ -6807,7 +7212,7 @@ function PrintHalfRowCells({
             backgroundColor: "#dfe8f3",
             borderTop: "1px solid #434343",
             borderBottom: "1px solid #434343",
-            borderLeft: "1px solid #9e9e9e",
+            borderLeft: "1px solid #555555",
             borderRight: "1px solid #434343",
             textAlign: "left",
           }}
@@ -6851,7 +7256,7 @@ function PrintHalfRowCells({
             borderTop: "1px solid #434343",
             borderBottom: "1px solid #434343",
             borderLeft: "1px solid #434343",
-            borderRight: "1px solid #9e9e9e",
+            borderRight: "1px solid #555555",
             cursor: "pointer",
           }}
         >
@@ -6889,7 +7294,7 @@ function PrintHalfRowCells({
             backgroundColor: rowBg,
             borderTop: "1px solid #434343",
             borderBottom: "1px solid #434343",
-            borderLeft: "1px solid #9e9e9e",
+            borderLeft: "1px solid #555555",
             borderRight: "1px solid #434343",
             textAlign: "left",
           }}
@@ -6941,10 +7346,10 @@ function PrintHalfRowCells({
           ...baseCellStyle,
           fontSize: fitCellFontSize(line.customerName, fontSizePx, custColWidth),
           backgroundColor: custBg,
-          borderTop: line.customerName ? "1px solid #434343" : "1px solid #9e9e9e",
-          borderBottom: "1px solid #9e9e9e",
+          borderTop: line.customerName ? "1px solid #434343" : "1px solid #555555",
+          borderBottom: "1px solid #555555",
           borderLeft: "1px solid #434343",
-          borderRight: "1px solid #9e9e9e",
+          borderRight: "1px solid #555555",
           cursor: line.customerName ? "pointer" : "default",
         }}
       >
@@ -6969,7 +7374,7 @@ function PrintHalfRowCells({
           ...baseCellStyle,
           fontSize: fitCellFontSize(prodLabel, fontSizePx, prodColWidth),
           backgroundColor: itemBg,
-          border: "1px solid #b7b7b7",
+          border: "1px solid #555555",
         }}
       >
         <span>{prodLabel}</span>
@@ -6991,7 +7396,7 @@ function PrintHalfRowCells({
         style={{
           ...baseCellStyle,
           backgroundColor: itemBg,
-          border: "1px solid #b7b7b7",
+          border: "1px solid #555555",
           textAlign: "left",
         }}
       >

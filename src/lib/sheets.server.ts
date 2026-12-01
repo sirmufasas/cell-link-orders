@@ -412,6 +412,75 @@ export async function readRowFull(row: number): Promise<string[]> {
 }
 
 /**
+ * Reads the "LOADING SHEET" tab (a pivot: A = Driver, B = Product,
+ * C = Sum of Quantity) on the currently-active spreadsheet and returns it
+ * grouped by driver. Two layouts exist: the driver name only on the first row
+ * of a group followed by blank cells and a "<Driver> Total" row (Mon–Wed), or
+ * the driver repeated on every row (Thu–Sat). Both are handled. Row 1-3 are
+ * titles / the header.
+ */
+export async function readLoadingSheet(): Promise<{
+  drivers: Array<{
+    driver: string;
+    items: Array<{ product: string; quantity: number }>;
+    sheetTotal: number | null;
+  }>;
+  sheetGrandTotal: number | null;
+}> {
+  const sheets = await getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: getActiveSheetId(),
+    range: "'LOADING SHEET'!A1:C2000",
+    valueRenderOption: "UNFORMATTED_VALUE",
+  });
+  const rows = (res.data.values as unknown[][]) ?? [];
+
+  const order: string[] = [];
+  const byDriver = new Map<
+    string,
+    { driver: string; items: Array<{ product: string; quantity: number }>; sheetTotal: number | null }
+  >();
+  const group = (name: string) => {
+    let g = byDriver.get(name.toLowerCase());
+    if (!g) {
+      g = { driver: name, items: [], sheetTotal: null };
+      byDriver.set(name.toLowerCase(), g);
+      order.push(name.toLowerCase());
+    }
+    return g;
+  };
+
+  let grand: number | null = null;
+  let cur: ReturnType<typeof group> | null = null;
+  for (let i = 3; i < rows.length; i++) {
+    const r = rows[i] ?? [];
+    const a = String(r[0] ?? "").trim();
+    const b = String(r[1] ?? "").trim();
+    const hasC = r[2] !== undefined && r[2] !== "";
+    const c = parseSheetNumber(r[2]);
+
+    if (/^total$/i.test(a)) {
+      if (hasC) grand = c;
+      continue;
+    }
+    const tm = a.match(/^(.*\S)\s+Total$/i);
+    if (tm && !b) {
+      if (hasC) group(tm[1]).sheetTotal = c;
+      cur = null;
+      continue;
+    }
+    if (a) cur = group(a);
+    if (!b) continue;
+    if (!cur) cur = group("(no driver)");
+    cur.items.push({ product: b, quantity: c });
+  }
+  return {
+    drivers: order.map((k) => byDriver.get(k)!).filter((g) => g.items.length > 0),
+    sheetGrandTotal: grand,
+  };
+}
+
+/**
  * Raw copy of whole rows (A..Z, formulas kept) of "Customer Order Details" on
  * the active sheet — used to back rows up before the app changes them.
  */

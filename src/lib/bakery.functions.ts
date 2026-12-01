@@ -1763,6 +1763,18 @@ export const getProductionSheetLists = createServerFn({ method: "GET" }).handler
   return { ...lists, sheetLabel: getActiveSheetLabel(), fetchedAt: new Date().toISOString() };
 });
 
+/** The sheet's own "LOADING SHEET" tab, grouped by driver (for the Loading Sheet screen). */
+export const getLoadingSheet = createServerFn({ method: "GET" }).handler(async () => {
+  const { readLoadingSheet, getActiveSheetLabel, getActiveSheetUrl } = await import("@/lib/sheets.server");
+  const data = await readLoadingSheet();
+  return {
+    ...data,
+    sheetLabel: getActiveSheetLabel(),
+    sheetUrl: getActiveSheetUrl(),
+    fetchedAt: new Date().toISOString(),
+  };
+});
+
 export const getEstimateProducts = createServerFn({ method: "GET" })
   .validator((d: { section: "Production" | "Freezer" }) =>
     z.object({ section: StockSection }).parse(d),
