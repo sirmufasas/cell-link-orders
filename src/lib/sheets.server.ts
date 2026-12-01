@@ -131,6 +131,17 @@ export function liveSheetForDateISO(): string {
   return tomorrowISOInBakeryTimezone();
 }
 
+/**
+ * True when the live sheet can be trusted as the complete, current list for
+ * `liveSheetForDateISO()`: i.e. NOT during the clear window (the hour of the
+ * daily download + grace), when the sheet may be blank or half-cleared.
+ */
+export function liveSheetIsAuthoritative(): boolean {
+  const { hour, minute } = nowInBakeryTimezone();
+  const mins = hour * 60 + minute;
+  return mins < SHEET_CLEAR_HOUR * 60 || mins >= SHEET_CLEAR_HOUR * 60 + SHEET_CLEAR_GRACE_MIN;
+}
+
 /** Tomorrow's date (bakery-local) as YYYY-MM-DD. */
 export function tomorrowISOInBakeryTimezone(): string {
   const { year, month, day } = nowInBakeryTimezone();

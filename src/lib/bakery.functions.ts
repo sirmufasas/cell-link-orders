@@ -2175,6 +2175,102 @@ async function writeSheetArchiveForDate(
   }
 }
 
+// ---------------------------------------------------------------------------
+// STALE / CARRIED-OVER ORDERS
+// An invoice should exist only when the customer really has an order for THAT
+// date: an app order (order_submissions.for_date = date) or an order on the
+// sheet. The sheet is sometimes not cleared (no clear on Sundays, a late or
+// failed download), so yesterday's rows were being read as today's orders.
+// A sheet/archive entry is treated as a leftover when it is IDENTICAL to the
+// same customer's entry for the day before AND there is no app order for the
+// date. Nothing is deleted by this check — such entries are just not shown.
+// ---------------------------------------------------------------------------
+function prevDateISO(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+function itemsSignature(items: Array<{ productName: string; quantity: number }>): string {
+  return items
+    .filter((i) => i.quantity > 0)
+    .map((i) => `${i.productName.trim().toLowerCase()}|${Math.round(i.quantity * 1000) / 1000}`)
+    .sort()
+    .join(";");
+}
+
+function isCarryOverEntry(
+  cKey: string,
+  items: Array<{ productName: string; quantity: number }>,
+  prevArchive: Record<string, ArchivedDateCustomerOrder>,
+  appKeys: Set<string>,
+): boolean {
+  if (appKeys.has(cKey)) return false; // a real app order for this date
+  const prev = prevArchive[cKey];
+  if (!prev || !prev.items?.length) return false;
+  const sig = itemsSignature(items);
+  return sig !== "" && sig === itemsSignature(prev.items);
+}
+
+/** Customers (normalised names) that have an app order with items for `forDate`. */
+async function readAppOrderKeysForDate(forDate: string): Promise<Set<string>> {
+  const out = new Set<string>();
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("order_submissions")
+      .select("customer:customers(name)")
+      .eq("for_date", forDate)
+      .gt("total_items", 0);
+    for (const s of data ?? []) {
+      const n = (s as any).customer?.name;
+      if (n) out.add(normCustomerKey(n));
+    }
+  } catch {
+    // non-fatal
+  }
+  return out;
+}
+
+/**
+ * Copies entries into `__sheet_archive_backup_<date>__` (merged with anything
+ * already there) BEFORE they are removed from the live archive. Returns false
+ * if the backup could not be saved, in which case nothing may be removed.
+ */
+async function backupRemovedArchiveEntries(
+  forDate: string,
+  removed: Record<string, ArchivedDateCustomerOrder>,
+): Promise<boolean> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const backupSlug = `__sheet_archive_backup_${forDate}__`;
+    const { data: old } = await supabaseAdmin
+      .from("sheet_groups")
+      .select("id, name")
+      .eq("slug", backupSlug)
+      .maybeSingle();
+    let backup: Record<string, ArchivedDateCustomerOrder> = {};
+    try {
+      backup = old?.name ? JSON.parse(old.name) : {};
+    } catch {
+      backup = {};
+    }
+    Object.assign(backup, removed);
+    if (old?.id) {
+      const { error } = await supabaseAdmin
+        .from("sheet_groups")
+        .update({ name: JSON.stringify(backup) })
+        .eq("id", old.id);
+      return !error;
+    }
+    const { error } = await supabaseAdmin
+      .from("sheet_groups")
+      .insert({ slug: backupSlug, name: JSON.stringify(backup) });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * ONE-OFF CLEAN-UP (verified with the owner): the saved list for 2026-11-25 was
  * polluted at 00:21 on 24 Nov, when the live sheet still held TUESDAY's orders
@@ -2297,6 +2393,7 @@ export const getLiveSheetOrders = createServerFn({ method: "GET" }).handler(asyn
     getActiveSheetLabel,
     getActiveSheetUrl,
     liveSheetForDateISO,
+    liveSheetIsAuthoritative,
   } = await import("@/lib/sheets.server");
 
   // The date the LIVE sheet really holds (still today's orders until the daily
@@ -2311,6 +2408,8 @@ export const getLiveSheetOrders = createServerFn({ method: "GET" }).handler(asyn
     { data: recentSubs },
     serverPrintState,
     existingArchive,
+    prevArchive,
+    appKeys,
   ] = await Promise.all([
     readLiveCustomerOrderSheet(),
     supabaseAdmin.from("customers").select("id, slug, name, driver, sort_order"),
@@ -2323,6 +2422,8 @@ export const getLiveSheetOrders = createServerFn({ method: "GET" }).handler(asyn
       .limit(600),
     readServerPrintSheetState(),
     readSheetArchiveForDate(activeForDate),
+    readSheetArchiveForDate(prevDateISO(activeForDate)),
+    readAppOrderKeysForDate(activeForDate),
   ]);
 
   const customerByKey = new Map<
@@ -2396,12 +2497,61 @@ export const getLiveSheetOrders = createServerFn({ method: "GET" }).handler(asyn
     });
   }
 
+  // Leftovers from the day before: identical to yesterday's entry and no app
+  // order for this date -> not today's order. Hide them (and keep them out of
+  // the archive).
+  const hiddenCarryOver: string[] = [];
+  const hiddenKeys = new Set<string>();
+  for (const [cKey, entry] of Array.from(byCustomerKey.entries())) {
+    if (!(entry.totalQuantity > 0)) continue;
+    const posItems = entry.rows
+      .filter((r) => r.quantity > 0)
+      .map((r) => ({ productName: r.productName, quantity: r.quantity }));
+    if (isCarryOverEntry(cKey, posItems, prevArchive, appKeys)) {
+      hiddenCarryOver.push(entry.name);
+      hiddenKeys.add(cKey);
+      byCustomerKey.delete(cKey);
+    }
+  }
+
   // Automatically back up every active order on the live sheet into the
   // delivery-date archive (__sheet_archive_<activeForDate>__) in Supabase so
   // when the Google Sheet later clears for the next day, that day's orders
   // remain saved and printable!
   let archiveChanged = false;
   const nextArchive: Record<string, ArchivedDateCustomerOrder> = { ...existingArchive };
+
+  // Keep the saved list in step with the sheet: drop entries that were saved
+  // earlier but are no longer an order for this date — (a) leftovers from the
+  // day before, (b) orders removed from the sheet while the sheet is the live,
+  // complete list (never during the daily clear window, never if the sheet is
+  // entirely empty) — unless the customer has an app order for the date.
+  // Removed entries are backed up first.
+  {
+    const activeNow = new Set(
+      Array.from(byCustomerKey.entries())
+        .filter(([, e]) => e.totalQuantity > 0)
+        .map(([k]) => k),
+    );
+    const toRemove: string[] = [];
+    for (const k of Object.keys(nextArchive)) {
+      if (appKeys.has(k)) continue;
+      if (hiddenKeys.has(k)) {
+        toRemove.push(k);
+      } else if (liveSheetIsAuthoritative() && activeNow.size > 0 && !activeNow.has(k)) {
+        toRemove.push(k);
+      }
+    }
+    if (toRemove.length) {
+      const removed: Record<string, ArchivedDateCustomerOrder> = {};
+      for (const k of toRemove) removed[k] = nextArchive[k];
+      if (await backupRemovedArchiveEntries(activeForDate, removed)) {
+        for (const k of toRemove) delete nextArchive[k];
+        archiveChanged = true;
+      }
+    }
+  }
+
   for (const [cKey, entry] of byCustomerKey.entries()) {
     if (entry.totalQuantity > 0) {
       const positiveItems = entry.rows
@@ -2437,6 +2587,7 @@ export const getLiveSheetOrders = createServerFn({ method: "GET" }).handler(asyn
     forDate: activeForDate,
     customers: Array.from(byCustomerKey.values()),
     printState: serverPrintState,
+    hiddenCarryOver,
   };
 });
 
@@ -2463,6 +2614,7 @@ export const getPrintSheetForDate = createServerFn({ method: "GET" })
       getActiveSheetLabel,
       getActiveSheetUrl,
       liveSheetForDateISO,
+      liveSheetIsAuthoritative,
     } = await import("@/lib/sheets.server");
 
     const targetForDate = data.forDate;
@@ -2476,6 +2628,7 @@ export const getPrintSheetForDate = createServerFn({ method: "GET" })
       { data: dbCustomers },
       { data: dateSubs },
       liveRows,
+      prevArchive,
     ] = await Promise.all([
       readSheetArchiveForDate(targetForDate),
       supabaseAdmin
@@ -2491,6 +2644,7 @@ export const getPrintSheetForDate = createServerFn({ method: "GET" })
         .gt("total_items", 0)
         .order("created_at", { ascending: true }),
       isCurrentLiveTarget ? readLiveCustomerOrderSheet() : Promise.resolve([]),
+      readSheetArchiveForDate(prevDateISO(targetForDate)),
     ]);
 
     const customerByKey = new Map<
@@ -2576,8 +2730,29 @@ export const getPrintSheetForDate = createServerFn({ method: "GET" })
     // 2. Overlay saved Google Sheet archive (`__sheet_archive_<targetForDate>__`)
     //    which also captures orders typed directly on the Google Sheet before it cleared
     //    and preserves exact decimal quantities.
+    const hiddenCarryOver: string[] = [];
+    const appKeys = new Set<string>(resultMap.keys());
+    // While the live sheet is the complete current list, a saved entry that is
+    // no longer on it (order removed) and has no app order is not an order.
+    const liveActiveKeys = new Set<string>();
+    if (isCurrentLiveTarget) {
+      const tot = new Map<string, number>();
+      for (const r of liveRows) {
+        const k = normCustomerKey(r.customerName);
+        tot.set(k, (tot.get(k) ?? 0) + r.quantity);
+      }
+      for (const [k, v] of tot) if (v > 0) liveActiveKeys.add(k);
+    }
+    const liveIsComplete =
+      isCurrentLiveTarget && liveSheetIsAuthoritative() && liveActiveKeys.size > 0;
+
     for (const [cKey, arch] of Object.entries(archive)) {
       if (!arch || arch.totalQuantity <= 0) continue;
+      if (isCarryOverEntry(cKey, arch.items ?? [], prevArchive, appKeys)) {
+        hiddenCarryOver.push(arch.name || cKey);
+        continue;
+      }
+      if (liveIsComplete && !liveActiveKeys.has(cKey) && !appKeys.has(cKey)) continue;
       const dbCust = customerByKey.get(cKey);
       const existing = resultMap.get(cKey);
       // Use whichever has more up-to-date items or if not in submissions yet
@@ -2640,6 +2815,18 @@ export const getPrintSheetForDate = createServerFn({ method: "GET" })
       }
 
       for (const [cKey, liveEntry] of liveByCust.entries()) {
+        if (
+          liveEntry.totalQuantity > 0 &&
+          isCarryOverEntry(
+            cKey,
+            liveEntry.rows.map((r) => ({ productName: r.productName, quantity: r.quantity })),
+            prevArchive,
+            appKeys,
+          )
+        ) {
+          if (!hiddenCarryOver.includes(liveEntry.name)) hiddenCarryOver.push(liveEntry.name);
+          continue;
+        }
         if (liveEntry.totalQuantity > 0) {
           resultMap.set(cKey, liveEntry);
         } else if (resultMap.has(cKey)) {
@@ -2659,6 +2846,7 @@ export const getPrintSheetForDate = createServerFn({ method: "GET" })
       sheetUrl: getActiveSheetUrl(),
       forDate: targetForDate,
       customers,
+      hiddenCarryOver,
     };
   });
 

@@ -2998,19 +2998,19 @@ function ProductionListsTab() {
   // Both lists come straight from the sheet's own summary tabs:
   //   Bakery / Production -> "COMBINED SUBTOTALS" (product + SUBTOTAL)
   //   Freezer             -> "FREEZER" (column A product name + column C SUBTOTAL)
-  // Nothing is calculated here. Zero (and negative) subtotals are hidden;
+  // Nothing is calculated here. Only zero subtotals are hidden; negatives and
   // decimals such as 0.5 still show.
   const freezerTotals = useMemo(() => {
     const map = new Map<string, number>();
     for (const r of listsQ.data?.freezer ?? []) {
-      if (r.subtotal > 0) map.set(r.name, r.subtotal);
+      if (r.subtotal !== 0) map.set(r.name, r.subtotal);
     }
     return map;
   }, [listsQ.data]);
   const bakeryTotals = useMemo(() => {
     const map = new Map<string, number>();
     for (const r of listsQ.data?.production ?? []) {
-      if (r.subtotal > 0) map.set(r.name, r.subtotal);
+      if (r.subtotal !== 0) map.set(r.name, r.subtotal);
     }
     return map;
   }, [listsQ.data]);
@@ -3029,7 +3029,15 @@ function ProductionListsTab() {
     const out: Row[] = [];
     for (const [name, total] of totals) {
       const printed = printedMap[name.trim().toLowerCase()] ?? 0;
-      const sincePrint = Math.max(0, Math.round((total - printed) * 1000) / 1000);
+      // Positive totals: QUANTITY = how much was added since the last print.
+      // Negative totals (sheet shows a minus): show the minus figure itself
+      // until it has been printed, then 0 / the change since.
+      const sincePrint =
+        total < 0
+          ? printed < 0
+            ? Math.round((total - printed) * 1000) / 1000
+            : total
+          : Math.max(0, Math.round((total - printed) * 1000) / 1000);
       out.push({ name, total, sincePrint });
     }
     return out;
@@ -3046,7 +3054,7 @@ function ProductionListsTab() {
   );
 
   const rows = subView === "freezer" ? freezerRows : bakeryRows;
-  const newCount = rows.filter((r) => r.sincePrint > 0).length;
+  const newCount = rows.filter((r) => r.sincePrint !== 0).length;
   const totQty = Math.round(rows.reduce((a, b) => a + b.sincePrint, 0) * 1000) / 1000;
   const totSub = Math.round(rows.reduce((a, b) => a + b.total, 0) * 1000) / 1000;
 
@@ -3054,7 +3062,7 @@ function ProductionListsTab() {
     if (!forDate) return;
     const totals: Record<string, number> = {};
     for (const [name, total] of subView === "freezer" ? freezerTotals : bakeryTotals) {
-      if (total > 0) totals[name.trim().toLowerCase()] = total;
+      if (total !== 0) totals[name.trim().toLowerCase()] = total;
     }
     setSavingSnapshot(true);
     try {
@@ -3322,7 +3330,7 @@ function ProductionListsTab() {
 
         <p className="text-[11px] text-[#8b6f4e] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2.5 py-1.5">
           <strong>QUANTITY</strong> = new since your last print (printing saves it) ·{" "}
-          <strong>SUBTOTAL</strong> = full total on the sheet · zero rows hidden ·{" "}
+          <strong>SUBTOTAL</strong> = full total on the sheet · zero rows hidden (minus figures show) ·{" "}
           {newCount > 0
             ? `🔴 ${newCount} product${newCount === 1 ? "" : "s"} got new orders since the last print`
             : "nothing new since the last print"}
@@ -3363,14 +3371,14 @@ function ProductionListsTab() {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.name} style={r.sincePrint > 0 ? { background: "#fdecea" } : undefined}>
+                  <tr key={r.name} style={r.sincePrint !== 0 ? { background: "#fdecea" } : undefined}>
                     <td style={tdStyle}>{r.name}</td>
                     <td
                       style={{
                         ...tdStyle,
                         textAlign: "center",
-                        fontWeight: r.sincePrint > 0 ? 700 : 400,
-                        color: r.sincePrint > 0 ? "#c8362b" : "#000",
+                        fontWeight: r.sincePrint !== 0 ? 700 : 400,
+                        color: r.sincePrint !== 0 ? "#c8362b" : "#000",
                       }}
                     >
                       {fmtQty(r.sincePrint)}
@@ -5886,6 +5894,14 @@ function PrintSheetTab() {
                 className="text-xs font-bold text-[#2a1810] bg-transparent focus:outline-none"
               />
             </label>
+            {(activeDataSource?.hiddenCarryOver?.length ?? 0) > 0 && (
+              <span
+                className="text-[11px] font-semibold text-[#8b6f4e] bg-[#fdf8f1] border border-[#e8dcc8] rounded-lg px-2 py-1"
+                title={`Hidden — same as the day before and no order for this date: ${activeDataSource?.hiddenCarryOver?.join(", ")}`}
+              >
+                🧹 {activeDataSource?.hiddenCarryOver?.length} leftover from the day before hidden (no order for this date)
+              </span>
+            )}
           </div>
           <span className="text-[11px] text-[#8b6f4e]">
             💡 Click any customer or <b>✕</b> on a row to completely remove it from the Print Sheet
