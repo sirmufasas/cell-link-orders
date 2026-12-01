@@ -3238,11 +3238,11 @@ function ProductionListsTab() {
           .pl-table tr.pl-new td { background: #fdecea !important; }
         }
         .pl-table { border-collapse: collapse; }
-        .pl-table th, .pl-table td { border-bottom: 1px solid #efe5d3; }
-        .pl-table thead th { background: #f6efe2; color: #6b5544; border-bottom: 2px solid #e0d2b8; }
+        .pl-table th, .pl-table td { border: 1px solid #b9a98f; }
+        .pl-table thead th { background: #f6efe2; color: #6b5544; border-bottom: 2px solid #8b6f4e; }
         .pl-table tbody tr:nth-child(even) td { background: #fffaf2; }
         .pl-table tbody tr.pl-new td { background: #fdecea; }
-        .pl-table tbody tr.pl-total td { background: #2a1810; color: #fff; border-bottom: 0; }
+        .pl-table tbody tr.pl-total td { background: #2a1810; color: #fff; border-color: #2a1810; }
       `}</style>
 
       {/* ============ SCREEN-ONLY HEADER ============ */}
