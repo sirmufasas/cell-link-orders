@@ -255,14 +255,17 @@ function OrderPage() {
   const [messageModalSkipped, setMessageModalSkipped] = useState(false);
   // Sender name — persisted across the session so they only type it once
   const [senderName, setSenderName] = useState("");
+  // Review screen — shown after name/comment, before anything is sent.
+  const [showReview, setShowReview] = useState(false);
+  const [reviewComment, setReviewComment] = useState("");
 
   // Keep a ref of whether the user is currently in the submit modal or
   // mid-submission so mobile keyboard focus events don't trigger a background
   // query invalidation right as they tap "Send".
   const busySubmittingRef = useRef(false);
   useEffect(() => {
-    busySubmittingRef.current = showMessageModal || submitting;
-  }, [showMessageModal, submitting]);
+    busySubmittingRef.current = showMessageModal || showReview || submitting;
+  }, [showMessageModal, showReview, submitting]);
 
   useEffect(() => {
     function refreshPageData() {
@@ -607,16 +610,44 @@ function OrderPage() {
     }
   }
 
+  // After the name/comment step the customer sees their order and chooses:
+  // Confirm (really sends), Fix (back to editing) or Cancel (discard draft).
   function handleSendMessage() {
     setShowMessageModal(false);
-    void handleSubmit(message);
+    setReviewComment(message);
+    setShowReview(true);
   }
 
   function handleSkipMessage() {
     // Skip only skips the comment — name was already validated in the modal
     setShowMessageModal(false);
     setMessageModalSkipped(true);
-    void handleSubmit("");
+    setReviewComment("");
+    setShowReview(true);
+  }
+
+  function handleConfirmReview() {
+    setShowReview(false);
+    void handleSubmit(reviewComment);
+  }
+
+  function handleFixReview() {
+    // Back to the quantities. The name/comment step will show again on the
+    // next Submit, with their name and comment still filled in.
+    setShowReview(false);
+    setMessageModalSkipped(false);
+  }
+
+  function handleCancelReview() {
+    // Nothing has been sent yet, so cancelling simply discards the draft.
+    setShowReview(false);
+    setQty({});
+    setMessage("");
+    setReviewComment("");
+    setMessageModalSkipped(false);
+    setMode("default");
+    setShowChangeForm(false);
+    setError(null);
   }
 
   // Pressing "Submit Order" — if the customer already skipped the message
@@ -631,7 +662,8 @@ function OrderPage() {
     }
     setError(null);
     if (messageModalSkipped && senderName.trim()) {
-      void handleSubmit(message);
+      setReviewComment(message);
+      setShowReview(true);
     } else {
       setShowMessageModal(true);
     }
@@ -907,6 +939,19 @@ function OrderPage() {
           sending={submitting}
         />
       )}
+      {showReview && (
+        <ReviewOrderModal
+          items={builtItems.map((i) => ({ name: i.productName || "Item", quantity: i.quantity }))}
+          senderName={senderName.trim()}
+          comment={reviewComment.trim()}
+          customerName={customer.name}
+          deliveryLabel={dateLabel(currentDeliveryISO)}
+          kind={mode === "addon" ? "addon" : showChangeForm ? "change" : "new"}
+          onConfirm={handleConfirmReview}
+          onFix={handleFixReview}
+          onCancel={handleCancelReview}
+        />
+      )}
       {submitting && <SubmittingOverlay mode={mode} showChangeForm={showChangeForm} />}
       {closingAlert && (
         <OrdersClosingAlertModal
@@ -1136,6 +1181,134 @@ function MessageModal({
           >
             {sending ? "Sending…" : "Send"}
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// ReviewOrderModal — the customer sees exactly what they are about to send and
+// can Confirm, Fix (go back and edit) or Cancel (discard). Nothing is saved
+// until Confirm is pressed.
+// ---------------------------------------------------------------------------
+function ReviewOrderModal({
+  items,
+  senderName,
+  comment,
+  customerName,
+  deliveryLabel,
+  kind,
+  onConfirm,
+  onFix,
+  onCancel,
+}: {
+  items: Array<{ name: string; quantity: number }>;
+  senderName: string;
+  comment: string;
+  customerName: string;
+  deliveryLabel: string;
+  kind: "new" | "addon" | "change";
+  onConfirm: () => void;
+  onFix: () => void;
+  onCancel: () => void;
+}) {
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const total = items.reduce((a, b) => a + b.quantity, 0);
+  const title =
+    kind === "addon" ? "Review your add-on" : kind === "change" ? "Review your changes" : "Review your order";
+  const confirmLabel =
+    kind === "addon" ? "Confirm add-on" : kind === "change" ? "Confirm changes" : "Confirm order";
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl max-w-md w-full shadow-xl flex flex-col max-h-[90vh]">
+        <div className="p-5 pb-3 border-b border-[#e8dcc8]">
+          <h3 className="font-bold text-lg">{title}</h3>
+          <p className="text-sm text-[#8b6f4e]">
+            Please check everything below. Your order is <strong>not sent</strong> until you confirm.
+          </p>
+        </div>
+
+        <div className="px-5 py-3 overflow-y-auto flex-1">
+          <div className="text-xs text-[#6b5544] mb-3 space-y-0.5">
+            <div>
+              <span className="font-bold text-[#2a1810]">Customer:</span> {customerName}
+            </div>
+            <div>
+              <span className="font-bold text-[#2a1810]">Name:</span> {senderName}
+            </div>
+            <div>
+              <span className="font-bold text-[#2a1810]">Delivery:</span> {deliveryLabel}
+            </div>
+            {comment && (
+              <div>
+                <span className="font-bold text-[#2a1810]">Comment:</span> {comment}
+              </div>
+            )}
+          </div>
+
+          <ul className="divide-y divide-[#f0e6d4] border border-[#e8dcc8] rounded-xl overflow-hidden">
+            {items.map((i, idx) => (
+              <li key={idx} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <span className="text-[#2a1810]">{i.name}</span>
+                <span className="font-bold text-[#c8362b] whitespace-nowrap">× {i.quantity}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-between text-sm font-bold mt-3 px-1">
+            <span>
+              {items.length} product{items.length === 1 ? "" : "s"}
+            </span>
+            <span>Total: {total}</span>
+          </div>
+        </div>
+
+        <div className="p-5 pt-3 border-t border-[#e8dcc8]">
+          {confirmingCancel ? (
+            <div>
+              <p className="text-sm font-semibold text-[#2a1810] mb-2 text-center">
+                Cancel this order? Nothing will be sent and your quantities will be cleared.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setConfirmingCancel(false)}
+                  className="flex-1 border border-[#e8dcc8] font-semibold py-3 rounded-xl hover:bg-[#fdf8f1]"
+                >
+                  No, go back
+                </button>
+                <button
+                  onClick={onCancel}
+                  className="flex-1 bg-[#2a1810] text-white font-bold py-3 rounded-xl"
+                >
+                  Yes, cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={onConfirm}
+                className="w-full bg-[#c8362b] hover:bg-[#a82a22] text-white font-bold py-3 rounded-xl"
+              >
+                ✓ {confirmLabel}
+              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={onFix}
+                  className="flex-1 border border-[#c8362b] text-[#c8362b] font-semibold py-2.5 rounded-xl hover:bg-[#fdf8f1]"
+                >
+                  ✏️ Fix order
+                </button>
+                <button
+                  onClick={() => setConfirmingCancel(true)}
+                  className="flex-1 border border-[#e8dcc8] text-[#6b5544] font-semibold py-2.5 rounded-xl hover:bg-[#fdf8f1]"
+                >
+                  ✕ Cancel order
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
