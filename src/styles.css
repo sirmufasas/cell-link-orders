@@ -146,5 +146,5 @@
 
 /* Per-screen accent colour (set by each screen), red by default */
 :root { --accent: #c8362b; --accent-dark: #a82a22; }
-.accent-bars section > div.bg-white.rounded-2xl:nth-child(-n+2),
-.accent-bars > section:first-of-type > div.bg-white:first-child { border-top: 4px solid var(--accent); }
+.accent-bars > section:not(:first-of-type) > div.bg-white.rounded-2xl:nth-child(-n+2),
+.accent-bars > section:first-of-type > div.bg-white { border-top: 4px solid var(--accent); }
