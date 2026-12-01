@@ -66,7 +66,7 @@ const freezerListStateQuery = queryOptions({
 const SOUND_PREF_KEY = "adminSoundAlertsEnabled";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Admin · ORDRA" }] }),
+  head: () => ({ meta: [{ title: "Admin · Portugal Bakery" }] }),
   loader: async ({ context }) => {
     // Auto-seed if empty — runs once, no-op afterwards
     try { await ensureSeeded(); } catch (_) {}
@@ -991,10 +991,10 @@ function AdminPage() {
               ← Back
             </Link>
             <Link to="/" className="flex items-center gap-3">
-              <img src="/icons/icon-192.png" alt="ORDRA" className="w-10 h-10 rounded-xl shadow-sm" />
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#c8362b] to-[#8b1e1e] flex items-center justify-center text-white font-bold text-lg shadow-sm">P</div>
               <div>
-                <h1 className="font-extrabold text-lg leading-none tracking-wide">ORDRA</h1>
-                <p className="text-xs text-[#64748b]">Orders, organised · Admin</p>
+                <h1 className="font-bold text-lg leading-none">Portugal Bakery</h1>
+                <p className="text-xs text-[#64748b]">Admin Dashboard</p>
               </div>
             </Link>
           </div>

@@ -28,7 +28,7 @@ const allProductsQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/order/$slug")({
-  head: ({ params }) => ({ meta: [{ title: `Order — ${params.slug} · ORDRA` }] }),
+  head: ({ params }) => ({ meta: [{ title: `Order — ${params.slug} · Portugal Bakery` }] }),
   loader: async ({ params, context }) => {
     const page = await context.queryClient.ensureQueryData(customerPageQuery(params.slug));
     if (!page) throw notFound();
@@ -768,9 +768,9 @@ function OrderPage() {
     <div className="min-h-screen bg-[#f1f5f9] pb-40">
       <header className="bg-white border-b border-[#e2e8f0] sticky top-0 z-10">
         <div className="max-w-xl mx-auto px-5 py-4 flex items-center gap-3">
-          <img src="/icons/icon-192.png" alt="ORDRA" className="w-9 h-9 rounded-xl shadow-sm" />
+          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#c8362b] to-[#8b1e1e] flex items-center justify-center text-white font-bold text-sm shadow-sm">P</div>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] uppercase tracking-widest text-[#64748b] font-semibold">ORDRA · Orders, organised</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#64748b] font-semibold">Portugal Bakery</p>
             <h1 className="font-bold leading-tight truncate">{customer.name}</h1>
           </div>
           {(mode === "addon" || showChangeForm) && (

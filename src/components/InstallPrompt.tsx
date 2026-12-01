@@ -144,7 +144,7 @@ export function InstallPrompt() {
       aria-labelledby="install-prompt-title"
     >
       <div className="bg-white rounded-3xl shadow-2xl border border-[#e2e8f0] w-full max-w-sm p-7 text-center animate-[fadeIn_0.2s_ease-out]">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#2a3a8f] to-[#1d2a6e] flex items-center justify-center text-white font-bold text-2xl shadow-md mx-auto mb-5">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#c8362b] to-[#8b1e1e] flex items-center justify-center text-white font-bold text-2xl shadow-md mx-auto mb-5">
           P
         </div>
 
@@ -152,7 +152,7 @@ export function InstallPrompt() {
           Add your order page to your Home Screen
         </h2>
         <p className="text-sm text-[#475569] mb-6 leading-relaxed">
-          Get one-tap access to your personal ORDRA order page — no need to dig
+          Get one-tap access to your personal Portugal Bakery order page — no need to dig
           up the link every time.
         </p>
 
