@@ -2850,6 +2850,300 @@ export const getPrintSheetForDate = createServerFn({ method: "GET" })
     };
   });
 
+// ===========================================================================
+// SHEET vs APP CHECK (Production / Freezer screen)
+// For the delivery date the live sheet currently holds, compares the orders on
+// the SHEET with the orders in the APP so only real orders get printed:
+//   - leftovers: on the sheet, identical to yesterday's, no app order -> remove
+//   - mismatches: the app's order is missing / different on the sheet -> write
+// Nothing is changed until the owner taps a fix button; every fix backs up the
+// rows it touches first (sheet_groups slug `__sheet_fix_backup_<date>_<ts>__`).
+// ===========================================================================
+type AppOrderForDate = {
+  key: string;
+  name: string;
+  slug: string;
+  driver: string | null;
+  items: Array<{ productName: string; productId: string | null; quantity: number }>;
+  total: number;
+};
+
+async function readAppOrdersForDate(forDate: string): Promise<Map<string, AppOrderForDate>> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin
+    .from("order_submissions")
+    .select(
+      "id, total_items, created_at, order_type, customer:customers(id, name, slug, driver), items:order_submission_items(product_id, product_name, quantity)",
+    )
+    .eq("for_date", forDate)
+    .gt("total_items", 0)
+    .order("created_at", { ascending: true });
+
+  const byCust = new Map<string, any[]>();
+  for (const s of data ?? []) {
+    const n = (s as any).customer?.name;
+    if (!n) continue;
+    const k = normCustomerKey(n);
+    byCust.set(k, [...(byCust.get(k) ?? []), s]);
+  }
+  const out = new Map<string, AppOrderForDate>();
+  for (const [k, subs] of byCust) {
+    const qty = new Map<string, { productName: string; productId: string | null; quantity: number }>();
+    for (let i = 0; i < subs.length; i++) {
+      const s = subs[i];
+      const isAddOn = i > 0 && s.order_type === "added";
+      if (!isAddOn) qty.clear();
+      for (const it of s.items ?? []) {
+        const pName = (it.product_name ?? "").trim();
+        if (!pName || (it.quantity ?? 0) <= 0) continue;
+        const pk = pName.toLowerCase();
+        const prev = qty.get(pk);
+        if (isAddOn && prev) prev.quantity = Math.round((prev.quantity + it.quantity) * 1000) / 1000;
+        else qty.set(pk, { productName: pName, productId: it.product_id ?? null, quantity: it.quantity });
+      }
+    }
+    const items = Array.from(qty.values());
+    const total = Math.round(items.reduce((a, b) => a + b.quantity, 0) * 1000) / 1000;
+    if (total > 0) {
+      const c = subs[0].customer;
+      out.set(k, { key: k, name: c.name, slug: c.slug, driver: c.driver ?? null, items, total });
+    }
+  }
+  return out;
+}
+
+function sameQty(a: number, b: number): boolean {
+  if (Math.abs(a - b) < 0.0005) return true;
+  // The database stores decimals rounded to whole numbers; allow for that.
+  const decimal = !Number.isInteger(a) || !Number.isInteger(b);
+  return decimal && Math.abs(a - b) < 1;
+}
+
+async function analyseSheetVsApp() {
+  const { readLiveCustomerOrderSheet, liveSheetForDateISO, liveSheetIsAuthoritative, getActiveSheetLabel } =
+    await import("@/lib/sheets.server");
+  const forDate = liveSheetForDateISO();
+  const [sheetRows, prevArchive, appOrders] = await Promise.all([
+    readLiveCustomerOrderSheet(),
+    readSheetArchiveForDate(prevDateISO(forDate)),
+    readAppOrdersForDate(forDate),
+  ]);
+
+  const sheetByKey = new Map<
+    string,
+    { name: string; rows: number[]; qty: Map<string, number>; items: Array<{ productName: string; quantity: number }>; total: number }
+  >();
+  for (const r of sheetRows) {
+    const k = normCustomerKey(r.customerName);
+    let e = sheetByKey.get(k);
+    if (!e) {
+      e = { name: r.customerName, rows: [], qty: new Map(), items: [], total: 0 };
+      sheetByKey.set(k, e);
+    }
+    e.rows.push(r.row);
+    const q = r.quantity + r.lateQuantity;
+    if (q > 0) {
+      const pk = r.productName.trim().toLowerCase();
+      e.qty.set(pk, Math.round(((e.qty.get(pk) ?? 0) + q) * 1000) / 1000);
+    }
+    if (r.quantity > 0) e.items.push({ productName: r.productName, quantity: r.quantity });
+    e.total = Math.round((e.total + r.quantity) * 1000) / 1000;
+  }
+
+  const appKeys = new Set(appOrders.keys());
+  const leftovers: Array<{ key: string; name: string; total: number }> = [];
+  for (const [k, e] of sheetByKey) {
+    if (!(e.total > 0)) continue;
+    if (isCarryOverEntry(k, e.items, prevArchive, appKeys)) {
+      leftovers.push({ key: k, name: e.name, total: e.total });
+    }
+  }
+
+  const mismatches: Array<{
+    key: string;
+    name: string;
+    kind: "missing" | "different";
+    appTotal: number;
+    sheetTotal: number;
+    diffs: Array<{ product: string; app: number; sheet: number }>;
+  }> = [];
+  for (const [k, a] of appOrders) {
+    const sh = sheetByKey.get(k);
+    const sheetQty = sh?.qty ?? new Map<string, number>();
+    const appQty = new Map<string, { name: string; q: number }>();
+    for (const it of a.items) appQty.set(it.productName.trim().toLowerCase(), { name: it.productName, q: it.quantity });
+    const diffs: Array<{ product: string; app: number; sheet: number }> = [];
+    for (const [pk, { name, q }] of appQty) {
+      const sq = sheetQty.get(pk) ?? 0;
+      if (!sameQty(q, sq)) diffs.push({ product: name, app: q, sheet: sq });
+    }
+    for (const [pk, sq] of sheetQty) {
+      if (!appQty.has(pk)) diffs.push({ product: pk.toUpperCase(), app: 0, sheet: sq });
+    }
+    if (!diffs.length) continue;
+    const sheetTotal = Math.round(Array.from(sheetQty.values()).reduce((x, y) => x + y, 0) * 1000) / 1000;
+    mismatches.push({
+      key: k,
+      name: a.name,
+      kind: sheetTotal > 0 ? "different" : "missing",
+      appTotal: a.total,
+      sheetTotal,
+      diffs,
+    });
+  }
+
+  return {
+    forDate,
+    sheetLabel: getActiveSheetLabel(),
+    authoritative: liveSheetIsAuthoritative(),
+    leftovers,
+    mismatches,
+    appOrders,
+    sheetByKey,
+  };
+}
+
+async function saveSheetFixBackup(forDate: string, payload: unknown): Promise<boolean> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("sheet_groups").insert({
+      slug: `__sheet_fix_backup_${forDate}_${Date.now()}__`,
+      name: JSON.stringify({ savedAt: new Date().toISOString(), ...(payload as object) }),
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export const getSheetOrderCheck = createServerFn({ method: "GET" }).handler(async () => {
+  const a = await analyseSheetVsApp();
+  return {
+    forDate: a.forDate,
+    sheetLabel: a.sheetLabel,
+    authoritative: a.authoritative,
+    leftovers: a.leftovers,
+    mismatches: a.mismatches,
+    appOrderCount: a.appOrders.size,
+    sheetOrderCount: Array.from(a.sheetByKey.values()).filter((e) => e.total > 0).length,
+    checkedAt: new Date().toISOString(),
+  };
+});
+
+const SheetFixInput = z.object({
+  forDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  keys: z.array(z.string().min(1)).min(1).max(200),
+});
+
+/** Remove leftover orders (no order for this date) from the sheet, after a backup. */
+export const removeLeftoversFromSheet = createServerFn({ method: "POST" })
+  .validator((d) => SheetFixInput.parse(d))
+  .handler(async ({ data }) => {
+    const sheets = await import("@/lib/sheets.server");
+    const a = await analyseSheetVsApp();
+    if (a.forDate !== data.forDate) throw new Error("The sheet has moved on to another day — refresh and check again.");
+    if (!a.authoritative) throw new Error("The sheet is being cleared right now (5AM download). Try again in a few minutes.");
+
+    const targets = a.leftovers.filter((l) => data.keys.includes(l.key));
+    if (!targets.length) return { removed: [] as string[] };
+
+    const allRows = await sheets.readCustomerRows();
+    const rowsByKey = new Map<string, number[]>();
+    for (let i = 1; i < allRows.length; i++) {
+      const k = normCustomerKey(allRows[i]?.[0] ?? "");
+      if (targets.some((t) => t.key === k)) rowsByKey.set(k, [...(rowsByKey.get(k) ?? []), i + 1]);
+    }
+    const allRowNumbers = Array.from(rowsByKey.values()).flat();
+    const snapshot = await sheets.readRowsSnapshot(allRowNumbers);
+    const saved = await saveSheetFixBackup(a.forDate, {
+      action: "remove-leftovers",
+      customers: targets.map((t) => t.name),
+      rows: snapshot,
+    });
+    if (!saved) throw new Error("Couldn't save a backup first, so nothing was removed.");
+
+    await sheets.writeOrderQuantities(allRowNumbers.map((row) => ({ row, quantity: 0 })));
+    await sheets.clearAddOnColumns(allRowNumbers);
+    await sheets.writeCells(
+      allRowNumbers.flatMap((row) => [
+        { range: `Customer Order Details!J${row}`, value: "" },
+        { range: `Customer Order Details!K${row}`, value: "" },
+      ]),
+    );
+
+    // and out of the saved list for the date (backed up)
+    const arch = await readSheetArchiveForDate(a.forDate);
+    const removed: Record<string, ArchivedDateCustomerOrder> = {};
+    for (const t of targets) if (arch[t.key]) removed[t.key] = arch[t.key];
+    if (Object.keys(removed).length && (await backupRemovedArchiveEntries(a.forDate, removed))) {
+      for (const k of Object.keys(removed)) delete arch[k];
+      await writeSheetArchiveForDate(a.forDate, arch);
+    }
+    return { removed: targets.map((t) => t.name) };
+  });
+
+/** Write the APP's order for the customers onto the sheet (replaces their sheet quantities), after a backup. */
+export const writeAppOrdersToSheet = createServerFn({ method: "POST" })
+  .validator((d) => SheetFixInput.parse(d))
+  .handler(async ({ data }) => {
+    const sheets = await import("@/lib/sheets.server");
+    const a = await analyseSheetVsApp();
+    if (a.forDate !== data.forDate) throw new Error("The sheet has moved on to another day — refresh and check again.");
+    if (!a.authoritative) throw new Error("The sheet is being cleared right now (5AM download). Try again in a few minutes.");
+
+    const targets = a.mismatches.filter((m) => data.keys.includes(m.key));
+    if (!targets.length) return { written: [] as string[] };
+
+    const allRows = await sheets.readCustomerRows();
+    const plans: Array<{ order: AppOrderForDate; rows: number[] }> = [];
+    for (const t of targets) {
+      const order = a.appOrders.get(t.key);
+      if (!order) continue;
+      const rows: number[] = [];
+      for (let i = 1; i < allRows.length; i++) {
+        if (normCustomerKey(allRows[i]?.[0] ?? "") === t.key) rows.push(i + 1);
+      }
+      plans.push({ order, rows });
+    }
+    const snapshot = await sheets.readRowsSnapshot(plans.flatMap((p) => p.rows));
+    const saved = await saveSheetFixBackup(a.forDate, {
+      action: "write-app-orders",
+      customers: plans.map((p) => p.order.name),
+      rows: snapshot,
+    });
+    if (!saved) throw new Error("Couldn't save a backup first, so nothing was written.");
+
+    const written: string[] = [];
+    for (const { order, rows } of plans) {
+      const positive = order.items
+        .filter((i) => i.quantity > 0)
+        .map((i) => ({ sheetRow: 0, productName: i.productName, productId: i.productId, quantity: i.quantity }));
+      if (!positive.length) continue;
+      resolveItemsSheetRows(order.name, positive, allRows);
+      const plan = sheets.planChangedRows(allRows, rows, positive);
+      if (rows.length) {
+        await sheets.writeOrderQuantities(rows.map((row) => ({ row, quantity: 0 })), plan.dropped);
+        await sheets.clearAddOnColumns(rows);
+      }
+      for (const item of positive) {
+        if (item.sheetRow === 0) {
+          item.sheetRow = await sheets.insertCustomerProductRow({
+            customerName: order.name,
+            productName: item.productName,
+            quantity: item.quantity,
+            driver: order.driver ?? undefined,
+          });
+        }
+      }
+      await sheets.writeOrderQuantities(
+        positive.map((i) => ({ row: i.sheetRow, quantity: i.quantity })),
+        plan.changed(),
+      );
+      written.push(order.name);
+    }
+    return { written };
+  });
+
 const AdminManualOrderInput = z.object({
   customerName: z.string().min(1),
   slug: z.string().min(1),

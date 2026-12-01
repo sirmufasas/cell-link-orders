@@ -13,6 +13,7 @@ import {
   clearOldOrderHistory, savePrintSheetState, createCustomerInSheet, type LiveSheetCustomerOrder,
   getCustomerInvoiceTypes, setCustomerInvoiceType,
   getFreezerListState, saveFreezerListState, getProductionSheetLists,
+  getSheetOrderCheck, removeLeftoversFromSheet, writeAppOrdersToSheet,
 } from "@/lib/bakery.functions";
 import { primeAlertAudio, shoutAlert } from "@/lib/alertSound";
 
@@ -35,6 +36,12 @@ const productionSheetListsQuery = queryOptions({
   queryFn: () => getProductionSheetLists(),
   staleTime: 10_000,
   refetchInterval: 30_000,
+});
+const sheetOrderCheckQuery = queryOptions({
+  queryKey: ["sheet-order-check"],
+  queryFn: () => getSheetOrderCheck(),
+  staleTime: 20_000,
+  refetchInterval: 60_000,
 });
 const invoiceTypesQuery = queryOptions({
   queryKey: ["invoice-types"],
@@ -2931,6 +2938,11 @@ function ProductionListsTab() {
   const qc = useQueryClient();
   const liveQuery = useQuery(liveSheetOrdersQuery);
   const listsQ = useQuery(productionSheetListsQuery);
+  const checkQ = useQuery(sheetOrderCheckQuery);
+  const [fixBusy, setFixBusy] = useState<string | null>(null);
+  const [fixMsg, setFixMsg] = useState<string | null>(null);
+  const [showCheck, setShowCheck] = useState(true);
+  const [showLayout, setShowLayout] = useState(false);
   const freezerStateQ = useQuery(freezerListStateQuery);
 
   const [subView, setSubView] = useState<"freezer" | "bakery">("freezer");
@@ -3077,6 +3089,28 @@ function ProductionListsTab() {
     }
   }
 
+  async function runFix(kind: "remove" | "write", keys: string[], confirmText: string) {
+    const c = checkQ.data;
+    if (!c || !keys.length) return;
+    if (!window.confirm(`${confirmText}\n\nA backup of the affected rows is saved first.`)) return;
+    setFixBusy(kind);
+    setFixMsg(null);
+    try {
+      if (kind === "remove") {
+        const res = await removeLeftoversFromSheet({ data: { forDate: c.forDate, keys } });
+        setFixMsg(`✅ Removed from the sheet: ${res.removed.join(", ") || "nothing"}`);
+      } else {
+        const res = await writeAppOrdersToSheet({ data: { forDate: c.forDate, keys } });
+        setFixMsg(`✅ Written to the sheet: ${res.written.join(", ") || "nothing"}`);
+      }
+      await Promise.all([checkQ.refetch(), listsQ.refetch(), liveQuery.refetch()]);
+    } catch (e) {
+      setFixMsg(`⚠️ ${(e as Error).message}`);
+    } finally {
+      setFixBusy(null);
+    }
+  }
+
   async function handlePrint() {
     // Save the snapshot FIRST so even a refresh right after printing keeps it
     await persistPrintSnapshot();
@@ -3125,16 +3159,40 @@ function ProductionListsTab() {
   }
 
   const fontSize = layout.fontSizePx;
+  const isFreezerView = subView === "freezer";
+  const listTitle = isFreezerView ? "FREEZER LIST" : "BAKERY LIST";
+  const dateLabelNice = (() => {
+    if (!forDate) return "…";
+    const [y, m, d] = forDate.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  })();
+  const readAt = listsQ.data?.fetchedAt
+    ? new Date(listsQ.data.fetchedAt).toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Africa/Johannesburg",
+      })
+    : "";
+  const check = checkQ.data;
+  const issueCount = (check?.leftovers.length ?? 0) + (check?.mismatches.length ?? 0);
+  const freezerSum = Math.round(Array.from(freezerTotals.values()).reduce((a, b) => a + b, 0) * 1000) / 1000;
+  const bakerySum = Math.round(Array.from(bakeryTotals.values()).reduce((a, b) => a + b, 0) * 1000) / 1000;
+
   const thStyle: React.CSSProperties = {
-    border: "1px solid #434343",
-    padding: "6px 8px",
-    fontSize,
-    fontWeight: 700,
+    padding: "9px 10px",
+    fontSize: Math.max(11, fontSize - 2),
+    fontWeight: 800,
+    letterSpacing: "0.04em",
     position: "relative",
   };
   const tdStyle: React.CSSProperties = {
-    border: "1px solid #434343",
-    padding: "5px 8px",
+    padding: "6px 10px",
     fontSize,
     wordBreak: "break-word",
   };
@@ -3150,7 +3208,7 @@ function ProductionListsTab() {
     label: string;
     align: "left" | "center";
   }) => (
-    <th style={{ ...thStyle, textAlign: align, width: visibleCols[colIdx] }}>
+    <th className="pl-th" style={{ ...thStyle, textAlign: align, width: visibleCols[colIdx] }}>
       {label}
       <span
         onMouseDown={(e) => startColResize(colIdx, e)}
@@ -3159,6 +3217,8 @@ function ProductionListsTab() {
       />
     </th>
   );
+
+  const fmtMoneyLike = (n: number) => (n < 0 ? `−${fmtQty(Math.abs(n))}` : fmtQty(n));
 
   return (
     <section className="space-y-3 print:space-y-0">
@@ -3172,186 +3232,365 @@ function ProductionListsTab() {
           }
           *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
           body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          .pl-table th, .pl-table td { border: 1px solid #434343 !important; background: #fff !important; color: #000 !important; }
+          .pl-table thead th { background: #dfe8f3 !important; }
+          .pl-table tr.pl-total td { background: #dfe8f3 !important; }
+          .pl-table tr.pl-new td { background: #fdecea !important; }
         }
+        .pl-table { border-collapse: collapse; }
+        .pl-table th, .pl-table td { border-bottom: 1px solid #efe5d3; }
+        .pl-table thead th { background: #f6efe2; color: #6b5544; border-bottom: 2px solid #e0d2b8; }
+        .pl-table tbody tr:nth-child(even) td { background: #fffaf2; }
+        .pl-table tbody tr.pl-new td { background: #fdecea; }
+        .pl-table tbody tr.pl-total td { background: #2a1810; color: #fff; border-bottom: 0; }
       `}</style>
 
-      {/* Screen-only toolbar */}
-      <div className="bg-white rounded-2xl border border-[#e8dcc8] p-3.5 shadow-sm space-y-2 print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-bold text-sm text-[#2a1810]">🏭 Production Lists</h2>
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#c8362b]/10 text-[#c8362b]">
-              {liveQuery.data?.sheetLabel ?? ""} · {forDate || "…"}
-            </span>
-            <span className="text-xs text-[#8b6f4e]">
-              {rows.length} products · {newCount} new since last print · Q {fmtQty(totQty)}
-              {layout.showSubtotal ? ` / Subtotal ${fmtQty(totSub)}` : ""}
-            </span>
+      {/* ============ SCREEN-ONLY HEADER ============ */}
+      <div className="print:hidden rounded-2xl bg-gradient-to-br from-[#2a1810] to-[#5a3320] text-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-bold tracking-widest text-[#e8c9a0]">🏭 PRODUCTION LISTS · ORDERS FOR</div>
+            <div className="text-xl sm:text-2xl font-extrabold leading-tight mt-0.5">{dateLabelNice}</div>
+            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15">
+                📄 {liveQuery.data?.sheetLabel ?? listsQ.data?.sheetLabel ?? ""} sheet
+              </span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15">
+                🕒 read from sheet {readAt ? `at ${readAt}` : "…"} · auto-refresh 30s
+              </span>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => void Promise.all([liveQuery.refetch(), listsQ.refetch()])}
-              disabled={liveQuery.isFetching || listsQ.isFetching}
-              className="text-xs font-bold px-3 py-2 rounded-xl border border-[#e8dcc8] hover:bg-[#fdf8f1] transition"
+              onClick={() => void Promise.all([liveQuery.refetch(), listsQ.refetch(), checkQ.refetch()])}
+              disabled={liveQuery.isFetching || listsQ.isFetching || checkQ.isFetching}
+              className="text-xs font-bold px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 transition disabled:opacity-60"
             >
-              {liveQuery.isFetching || listsQ.isFetching ? "Refreshing…" : "↻ Refresh"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void resetPrintSnapshot()}
-              disabled={savingSnapshot}
-              className="text-xs font-bold px-3 py-2 rounded-xl border border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1] transition"
-              title="Make QUANTITY show the full totals again (as if you never printed today)"
-            >
-              ↺ Reset Print
+              {liveQuery.isFetching || listsQ.isFetching || checkQ.isFetching ? "Refreshing…" : "↻ Refresh"}
             </button>
             <button
               type="button"
               onClick={() => void handlePrint()}
               disabled={rows.length === 0}
-              className="text-xs font-bold px-3.5 py-2 rounded-xl bg-[#c8362b] hover:bg-[#a82a22] text-white shadow-sm transition disabled:opacity-50"
+              className="text-sm font-extrabold px-4 py-2 rounded-xl bg-[#c8362b] hover:bg-[#e04336] text-white shadow transition disabled:opacity-50"
             >
-              🖨️ Print {subView === "freezer" ? "Freezer" : "Bakery"} List
+              🖨️ Print {isFreezerView ? "Freezer" : "Bakery"} List
             </button>
           </div>
         </div>
+      </div>
 
-        {listsQ.isError && (
-          <div className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-            Couldn't read the "COMBINED SUBTOTALS" / "FREEZER" tabs from the sheet. Tap Refresh to try again.
+      {/* ============ CHECK: sheet vs app ============ */}
+      <div className="print:hidden">
+        {checkQ.isLoading ? (
+          <div className="rounded-2xl border border-[#e8dcc8] bg-white px-4 py-2.5 text-xs text-[#8b6f4e]">
+            Checking this day's orders on the sheet against the app…
+          </div>
+        ) : checkQ.isError ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700">
+            Couldn't compare the sheet with the app. Tap Refresh to try again.
+          </div>
+        ) : issueCount === 0 ? (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+            ✅ Sheet and app agree for {dateLabelNice} — {check?.sheetOrderCount ?? 0} orders on the sheet,{" "}
+            {check?.appOrderCount ?? 0} in the app. Only real orders are in these lists.
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowCheck((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left"
+            >
+              <span className="text-sm font-bold text-amber-900">
+                ⚠️ {issueCount} thing{issueCount === 1 ? "" : "s"} to check for {dateLabelNice}
+              </span>
+              <span className="text-xs font-bold text-amber-800">{showCheck ? "Hide ▲" : "Show ▼"}</span>
+            </button>
+            {showCheck && check && (
+              <div className="px-4 pb-3 space-y-3 border-t border-amber-200 pt-3">
+                {!check.authoritative && (
+                  <p className="text-xs font-semibold text-amber-900">
+                    The sheet is being cleared (5AM download) — fixes are paused for a few minutes.
+                  </p>
+                )}
+                {fixMsg && <p className="text-xs font-semibold text-[#2a1810]">{fixMsg}</p>}
+
+                {check.leftovers.length > 0 && (
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <h4 className="text-xs font-extrabold text-[#2a1810]">
+                        🧹 On the sheet but NO order for this day ({check.leftovers.length})
+                      </h4>
+                      <button
+                        type="button"
+                        disabled={!!fixBusy || !check.authoritative}
+                        onClick={() => void runFix("remove", check.leftovers.map((l) => l.key), `Remove ${check.leftovers.length} leftover order(s) from the sheet?`)}
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#2a1810] text-white disabled:opacity-50"
+                      >
+                        {fixBusy === "remove" ? "Removing…" : "Remove all from sheet"}
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-[#6b5544] mb-1.5">
+                      Same as the day before and nothing ordered in the app for this date — these inflate the totals.
+                    </p>
+                    <ul className="space-y-1">
+                      {check.leftovers.map((l) => (
+                        <li key={l.key} className="flex items-center justify-between gap-2 bg-white rounded-lg border border-amber-200 px-3 py-1.5 text-xs">
+                          <span className="font-bold text-[#2a1810]">{l.name}</span>
+                          <span className="text-[#8b6f4e]">{fmtQty(l.total)} items</span>
+                          <button
+                            type="button"
+                            disabled={!!fixBusy || !check.authoritative}
+                            onClick={() => void runFix("remove", [l.key], `Remove ${l.name}'s leftover order from the sheet?`)}
+                            className="font-bold text-[#c8362b] disabled:opacity-50"
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {check.mismatches.length > 0 && (
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <h4 className="text-xs font-extrabold text-[#2a1810]">
+                        🔄 App order differs from the sheet ({check.mismatches.length})
+                      </h4>
+                      <button
+                        type="button"
+                        disabled={!!fixBusy || !check.authoritative}
+                        onClick={() => void runFix("write", check.mismatches.map((m) => m.key), `Write ${check.mismatches.length} app order(s) onto the sheet (replaces those customers' sheet quantities)?`)}
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#2a1810] text-white disabled:opacity-50"
+                      >
+                        {fixBusy === "write" ? "Writing…" : "Write all to sheet"}
+                      </button>
+                    </div>
+                    <ul className="space-y-1">
+                      {check.mismatches.map((m) => (
+                        <li key={m.key} className="bg-white rounded-lg border border-amber-200 px-3 py-1.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-[#2a1810]">
+                              {m.name}{" "}
+                              <span className="font-semibold text-[#8b6f4e]">
+                                · app {fmtQty(m.appTotal)} / sheet {fmtQty(m.sheetTotal)}
+                                {m.kind === "missing" ? " · missing on sheet" : ""}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              disabled={!!fixBusy || !check.authoritative}
+                              onClick={() => void runFix("write", [m.key], `Write ${m.name}'s app order onto the sheet (replaces their sheet quantities)?`)}
+                              className="font-bold text-[#c8362b] disabled:opacity-50 whitespace-nowrap"
+                            >
+                              Write to sheet
+                            </button>
+                          </div>
+                          <div className="text-[11px] text-[#6b5544] mt-0.5">
+                            {m.diffs
+                              .slice(0, 6)
+                              .map((d) => `${d.product}: app ${fmtQty(d.app)} · sheet ${fmtQty(d.sheet)}`)
+                              .join("  |  ")}
+                            {m.diffs.length > 6 ? `  | +${m.diffs.length - 6} more` : ""}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="text-[11px] text-[#8b6f4e]">
+                  Nothing changes on the sheet until you tap a button. Every fix saves a backup of the rows first.
+                </p>
+              </div>
+            )}
           </div>
         )}
-        <div className="text-[11px] text-[#8b6f4e]">
-          Bakery list reads the sheet tab <strong>COMBINED SUBTOTALS</strong>; Freezer list reads the tab{" "}
-          <strong>FREEZER</strong> (column A name + column C subtotal).
-        </div>
-        <div className="flex gap-1 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl p-1 w-fit">
-          {([
-            { id: "freezer", label: `🧊 Freezer List (${freezerRows.length})` },
-            { id: "bakery", label: `🍞 Bakery List (${bakeryRows.length})` },
-          ] as const).map((v) => (
+      </div>
+
+      {/* ============ LIST SWITCH ============ */}
+      <div className="print:hidden grid grid-cols-2 gap-2.5">
+        {([
+          { id: "freezer", icon: "🧊", name: "Freezer", rows: freezerRows.length, sum: freezerSum, src: "FREEZER tab · A + C" },
+          { id: "bakery", icon: "🍞", name: "Bakery", rows: bakeryRows.length, sum: bakerySum, src: "COMBINED SUBTOTALS tab" },
+        ] as const).map((v) => {
+          const active = subView === v.id;
+          return (
             <button
               key={v.id}
               type="button"
               onClick={() => setSubView(v.id)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                subView === v.id ? "bg-[#2a1810] text-white" : "text-[#6b5544] hover:bg-white"
+              className={`text-left rounded-2xl border-2 p-3 transition ${
+                active
+                  ? "border-[#c8362b] bg-white shadow-md"
+                  : "border-[#e8dcc8] bg-[#fdf8f1] hover:bg-white"
               }`}
             >
-              {v.label}
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-extrabold text-[#2a1810]">
+                  {v.icon} {v.name} list
+                </span>
+                {active && <span className="text-[10px] font-bold text-[#c8362b]">SHOWING</span>}
+              </div>
+              <div className="mt-1 flex items-baseline gap-3">
+                <span className="text-2xl font-extrabold text-[#2a1810]">{v.rows}</span>
+                <span className="text-xs text-[#8b6f4e]">products · total {fmtMoneyLike(v.sum)}</span>
+              </div>
+              <div className="text-[10px] font-semibold text-[#a58b6c] mt-0.5">reads: {v.src}</div>
             </button>
-          ))}
-        </div>
-
-        {/* Layout controls: subtotal toggle, font size, margins, reset */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#e8dcc8]">
-          <button
-            type="button"
-            onClick={() => updateLayout({ showSubtotal: !layout.showSubtotal })}
-            className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
-              layout.showSubtotal
-                ? "bg-[#2a1810] text-white border-[#2a1810]"
-                : "bg-white border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1]"
-            }`}
-            title="Show or hide the SUBTOTAL column (prints and screen)"
-          >
-            {layout.showSubtotal ? "✓ Subtotal shown" : "Subtotal hidden"}
-          </button>
-
-          <div className="flex items-center gap-1 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-1.5 py-1">
-            <span className="text-[11px] font-bold text-[#6b5544]">Font</span>
-            <button
-              type="button"
-              onClick={() => updateLayout({ fontSizePx: Math.max(10, layout.fontSizePx - 1) })}
-              className="w-6 h-6 rounded-lg bg-white border border-[#e8dcc8] font-bold text-xs"
-            >
-              −
-            </button>
-            <span className="text-xs font-bold w-7 text-center">{fontSize}px</span>
-            <button
-              type="button"
-              onClick={() => updateLayout({ fontSizePx: Math.min(26, layout.fontSizePx + 1) })}
-              className="w-6 h-6 rounded-lg bg-white border border-[#e8dcc8] font-bold text-xs"
-            >
-              +
-            </button>
-          </div>
-
-          <label className="flex items-center gap-1 text-[11px] font-bold text-[#6b5544] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2 py-1">
-            <span title="Top & bottom print margins">↕ margins</span>
-            <input
-              type="number"
-              min={0}
-              max={40}
-              value={layout.marginTopBottomMm}
-              onChange={(e) =>
-                updateLayout({
-                  marginTopBottomMm: Math.max(0, Math.min(40, Number(e.target.value) || 0)),
-                })
-              }
-              className="w-12 text-xs font-bold text-[#2a1810] bg-transparent focus:outline-none"
-            />
-            <span>mm</span>
-          </label>
-          <label className="flex items-center gap-1 text-[11px] font-bold text-[#6b5544] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2 py-1">
-            <span title="Left & right print margins">↔ margins</span>
-            <input
-              type="number"
-              min={0}
-              max={40}
-              value={layout.marginLeftRightMm}
-              onChange={(e) =>
-                updateLayout({
-                  marginLeftRightMm: Math.max(0, Math.min(40, Number(e.target.value) || 0)),
-                })
-              }
-              className="w-12 text-xs font-bold text-[#2a1810] bg-transparent focus:outline-none"
-            />
-            <span>mm</span>
-          </label>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm("Reset the layout (column widths, font, margins) back to default?"))
-                updateLayout({ ...DEFAULT_PRODUCTION_LAYOUT, showSubtotal: layout.showSubtotal });
-            }}
-            className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-[#e8dcc8] text-[#8b6f4e] hover:bg-[#fdf8f1] transition"
-            title="Reset column widths, font size and margins to default"
-          >
-            ↺ Reset layout
-          </button>
-
-          <span className="text-[11px] text-[#8b6f4e]">
-            💡 drag the right edge of any column header to resize it
-          </span>
-        </div>
-
-        <p className="text-[11px] text-[#8b6f4e] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2.5 py-1.5">
-          <strong>QUANTITY</strong> = new since your last print (printing saves it) ·{" "}
-          <strong>SUBTOTAL</strong> = full total on the sheet · zero rows hidden (minus figures show) ·{" "}
-          {newCount > 0
-            ? `🔴 ${newCount} product${newCount === 1 ? "" : "s"} got new orders since the last print`
-            : "nothing new since the last print"}
-        </p>
+          );
+        })}
       </div>
 
+      {/* ============ TOOLS ============ */}
+      <div className="print:hidden rounded-2xl border border-[#e8dcc8] bg-white px-3.5 py-2.5 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-[#6b5544]">
+            <strong>QUANTITY</strong> = new since your last print · <strong>SUBTOTAL</strong> = full total on the sheet ·{" "}
+            {newCount > 0 ? (
+              <span className="font-bold text-[#c8362b]">
+                🔴 {newCount} product{newCount === 1 ? "" : "s"} new since the last print
+              </span>
+            ) : (
+              "nothing new since the last print"
+            )}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void resetPrintSnapshot()}
+              disabled={savingSnapshot}
+              className="text-xs font-bold px-3 py-1.5 rounded-xl border border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1] transition"
+              title="Make QUANTITY show the full totals again (as if you never printed today)"
+            >
+              ↺ Reset print
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowLayout((v) => !v)}
+              className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
+                showLayout ? "bg-[#2a1810] text-white border-[#2a1810]" : "border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1]"
+              }`}
+            >
+              ⚙ Layout
+            </button>
+          </div>
+        </div>
+
+        {showLayout && (
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#efe5d3]">
+            <button
+              type="button"
+              onClick={() => updateLayout({ showSubtotal: !layout.showSubtotal })}
+              className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
+                layout.showSubtotal
+                  ? "bg-[#2a1810] text-white border-[#2a1810]"
+                  : "bg-white border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1]"
+              }`}
+              title="Show or hide the SUBTOTAL column (prints and screen)"
+            >
+              {layout.showSubtotal ? "✓ Subtotal shown" : "Subtotal hidden"}
+            </button>
+
+            <div className="flex items-center gap-1 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-1.5 py-1">
+              <span className="text-[11px] font-bold text-[#6b5544]">Font</span>
+              <button
+                type="button"
+                onClick={() => updateLayout({ fontSizePx: Math.max(10, layout.fontSizePx - 1) })}
+                className="w-6 h-6 rounded-lg bg-white border border-[#e8dcc8] font-bold text-xs"
+              >
+                −
+              </button>
+              <span className="text-xs font-bold w-9 text-center">{fontSize}px</span>
+              <button
+                type="button"
+                onClick={() => updateLayout({ fontSizePx: Math.min(26, layout.fontSizePx + 1) })}
+                className="w-6 h-6 rounded-lg bg-white border border-[#e8dcc8] font-bold text-xs"
+              >
+                +
+              </button>
+            </div>
+
+            <label className="flex items-center gap-1 text-[11px] font-bold text-[#6b5544] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2 py-1">
+              <span title="Top & bottom print margins">↕ margins</span>
+              <input
+                type="number"
+                min={0}
+                max={40}
+                value={layout.marginTopBottomMm}
+                onChange={(e) =>
+                  updateLayout({ marginTopBottomMm: Math.max(0, Math.min(40, Number(e.target.value) || 0)) })
+                }
+                className="w-12 text-xs font-bold text-[#2a1810] bg-transparent focus:outline-none"
+              />
+              <span>mm</span>
+            </label>
+            <label className="flex items-center gap-1 text-[11px] font-bold text-[#6b5544] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2 py-1">
+              <span title="Left & right print margins">↔ margins</span>
+              <input
+                type="number"
+                min={0}
+                max={40}
+                value={layout.marginLeftRightMm}
+                onChange={(e) =>
+                  updateLayout({ marginLeftRightMm: Math.max(0, Math.min(40, Number(e.target.value) || 0)) })
+                }
+                className="w-12 text-xs font-bold text-[#2a1810] bg-transparent focus:outline-none"
+              />
+              <span>mm</span>
+            </label>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Reset the layout (column widths, font, margins) back to default?"))
+                  updateLayout({ ...DEFAULT_PRODUCTION_LAYOUT, showSubtotal: layout.showSubtotal });
+              }}
+              className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-[#e8dcc8] text-[#8b6f4e] hover:bg-[#fdf8f1] transition"
+              title="Reset column widths, font size and margins to default"
+            >
+              ↺ Reset layout
+            </button>
+            <span className="text-[11px] text-[#8b6f4e]">💡 drag the right edge of a column header to resize it</span>
+          </div>
+        )}
+      </div>
+
+      {/* ============ PRINT-ONLY HEADING ============ */}
+      <div className="hidden print:block" style={{ marginBottom: 6 }}>
+        <div style={{ fontSize: fontSize + 4, fontWeight: 800 }}>
+          {listTitle} — {dateLabelNice}
+        </div>
+      </div>
+
+      {/* ============ TABLE ============ */}
       {rows.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#e8dcc8] p-8 text-center print:hidden">
-          <p className="text-sm font-semibold text-[#2a1810]">
-            No {subView === "freezer" ? "freezer" : "bakery"} products ordered yet
+        <div className="bg-white rounded-2xl border border-[#e8dcc8] p-10 text-center print:hidden">
+          <div className="text-3xl mb-2">{isFreezerView ? "🧊" : "🍞"}</div>
+          <p className="text-sm font-bold text-[#2a1810]">
+            Nothing to {isFreezerView ? "freeze" : "bake"} for {dateLabelNice}
           </p>
           <p className="text-xs text-[#8b6f4e] mt-1">
-            As soon as a product has a quantity on the sheet it appears here.
+            As soon as a product has a subtotal on the sheet it appears here.
           </p>
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-[#e8dcc8] shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none">
+          <div className="print:hidden flex items-center justify-between px-4 py-2.5 border-b border-[#efe5d3]">
+            <h3 className="text-sm font-extrabold text-[#2a1810]">
+              {isFreezerView ? "🧊 Freezer list" : "🍞 Bakery list"}
+            </h3>
+            <span className="text-[11px] font-semibold text-[#8b6f4e]">
+              {rows.length} products · Q {fmtMoneyLike(totQty)}
+              {layout.showSubtotal ? ` · Subtotal ${fmtMoneyLike(totSub)}` : ""}
+            </span>
+          </div>
           <div className="overflow-x-auto print:overflow-visible">
             <table
-              className="text-sm"
-              style={{ borderCollapse: "collapse", tableLayout: "fixed", width: tableWidthPx }}
+              className="pl-table text-sm"
+              style={{ tableLayout: "fixed", width: tableWidthPx }}
             >
               <colgroup>
                 <col style={{ width: visibleCols[0] }} />
@@ -3359,10 +3598,10 @@ function ProductionListsTab() {
                 {layout.showSubtotal && <col style={{ width: visibleCols[2] }} />}
               </colgroup>
               <thead>
-                <tr style={{ background: "#dfe8f3" }}>
+                <tr>
                   <ResizableTh
                     colIdx={0}
-                    label={subView === "freezer" ? "PRODUCT NAME FOR FREEZER" : "PRODUCT"}
+                    label={isFreezerView ? "PRODUCT NAME FOR FREEZER" : "PRODUCT"}
                     align="left"
                   />
                   <ResizableTh colIdx={1} label="QUANTITY" align="center" />
@@ -3370,34 +3609,44 @@ function ProductionListsTab() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
-                  <tr key={r.name} style={r.sincePrint !== 0 ? { background: "#fdecea" } : undefined}>
-                    <td style={tdStyle}>{r.name}</td>
-                    <td
-                      style={{
-                        ...tdStyle,
-                        textAlign: "center",
-                        fontWeight: r.sincePrint !== 0 ? 700 : 400,
-                        color: r.sincePrint !== 0 ? "#c8362b" : "#000",
-                      }}
-                    >
-                      {fmtQty(r.sincePrint)}
-                    </td>
-                    {layout.showSubtotal && (
-                      <td style={{ ...tdStyle, textAlign: "center", fontWeight: 700 }}>
-                        {fmtQty(r.total)}
+                {rows.map((r) => {
+                  const isNew = r.sincePrint !== 0;
+                  return (
+                    <tr key={r.name} className={isNew ? "pl-new" : undefined}>
+                      <td style={{ ...tdStyle, fontWeight: isNew ? 700 : 500, color: "#2a1810" }}>{r.name}</td>
+                      <td
+                        style={{
+                          ...tdStyle,
+                          textAlign: "center",
+                          fontWeight: isNew ? 800 : 400,
+                          color: isNew ? "#c8362b" : "#a58b6c",
+                        }}
+                      >
+                        {fmtMoneyLike(r.sincePrint)}
                       </td>
-                    )}
-                  </tr>
-                ))}
-                <tr style={{ background: "#dfe8f3" }}>
-                  <td style={{ ...tdStyle, fontWeight: 700 }}>TOTAL</td>
+                      {layout.showSubtotal && (
+                        <td
+                          style={{
+                            ...tdStyle,
+                            textAlign: "center",
+                            fontWeight: 800,
+                            color: r.total < 0 ? "#c8362b" : "#2a1810",
+                          }}
+                        >
+                          {fmtMoneyLike(r.total)}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+                <tr className="pl-total">
+                  <td style={{ ...tdStyle, fontWeight: 800 }}>TOTAL</td>
                   <td style={{ ...tdStyle, textAlign: "center", fontWeight: 900, fontSize: fontSize + 1 }}>
-                    {fmtQty(totQty)}
+                    {fmtMoneyLike(totQty)}
                   </td>
                   {layout.showSubtotal && (
                     <td style={{ ...tdStyle, textAlign: "center", fontWeight: 900, fontSize: fontSize + 1 }}>
-                      {fmtQty(totSub)}
+                      {fmtMoneyLike(totSub)}
                     </td>
                   )}
                 </tr>

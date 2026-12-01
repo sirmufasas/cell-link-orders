@@ -412,6 +412,26 @@ export async function readRowFull(row: number): Promise<string[]> {
 }
 
 /**
+ * Raw copy of whole rows (A..Z, formulas kept) of "Customer Order Details" on
+ * the active sheet — used to back rows up before the app changes them.
+ */
+export async function readRowsSnapshot(
+  rows: number[],
+): Promise<Array<{ row: number; values: string[] }>> {
+  if (!rows.length) return [];
+  const sheets = await getSheetsClient();
+  const res = await sheets.spreadsheets.values.batchGet({
+    spreadsheetId: getActiveSheetId(),
+    ranges: rows.map((r) => `${TAB_CUSTOMERS}!A${r}:Z${r}`),
+    valueRenderOption: "FORMULA",
+  });
+  return (res.data.valueRanges ?? []).map((vr, i) => ({
+    row: rows[i],
+    values: ((vr.values?.[0] as unknown[]) ?? []).map((v) => String(v ?? "")),
+  }));
+}
+
+/**
  * Reads the Freezer or Production tab on the currently-active (day-based)
  * spreadsheet. Column A = product name, column F = stock quantity,
  * column G = estimate quantity. Row 1 is treated as a header row.
