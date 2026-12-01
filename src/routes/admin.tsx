@@ -476,29 +476,38 @@ function usePrintFitToOnePage() {
       document.querySelectorAll<HTMLElement>("[data-print-fit]").forEach((el) => {
         const tb = Number(el.dataset.printMmTb) || 10;
         const lr = Math.max(12, Number(el.dataset.printMmLr) || 12); // always leave side space
-        const extra = Number(el.dataset.printExtra) || 0;
         const table = el.querySelector("table") as HTMLElement | null;
         if (!table) return;
         const mm = 96 / 25.4;
-        const availH = (297 - 2 * tb) * mm * 0.955;
+        const availH = (297 - 2 * tb) * mm * 0.95;
         const availW = (210 - 2 * lr) * mm;
-        const h = table.offsetHeight + extra;
         const w = table.offsetWidth;
+        // Measure the block exactly as it will look on paper: pin its width to the
+        // table and temporarily apply the print-only show/hide rules.
+        el.style.width = `${w}px`;
+        const tmp = document.createElement("style");
+        tmp.textContent =
+          "[data-print-fit] .print\\:hidden{display:none !important}" +
+          "[data-print-fit] .hidden.print\\:block{display:block !important}" +
+          "[data-print-fit] .hidden.print\\:inline{display:inline !important}";
+        document.head.appendChild(tmp);
+        const h = el.offsetHeight;
+        tmp.remove();
         let scale = Math.min(availH / Math.max(h, 1), availW / Math.max(w, 1));
         scale = Math.max(0.4, Math.min(2.6, scale));
-        el.style.width = `${w}px`;
+        const leftover = availH / scale - h;
+        const rows = Array.from(table.querySelectorAll<HTMLElement>("tbody tr"));
+        const rowH = rows.map((tr) => tr.offsetHeight); // read BEFORE zooming
         el.style.marginLeft = "auto";
         el.style.marginRight = "auto";
         el.style.zoom = String(Math.round(scale * 1000) / 1000);
         // Spread leftover height over the table rows so the sheet fills the page.
-        const leftover = availH / scale - h;
-        const rows = Array.from(table.querySelectorAll<HTMLElement>("tbody tr"));
         if (leftover > 4 && rows.length > 0) {
           const per = Math.min(34, leftover / rows.length);
-          rows.forEach((tr) => {
+          rows.forEach((tr, i) => {
             Array.from(tr.children).forEach((c) => {
               const td = c as HTMLElement;
-              td.style.height = `${Math.round(tr.offsetHeight + per)}px`;
+              td.style.height = `${Math.round(rowH[i] + per)}px`;
               td.setAttribute("data-fit-h", "1");
             });
           });
