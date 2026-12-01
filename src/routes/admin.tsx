@@ -452,7 +452,45 @@ function CenterLoader({ title, subtitle }: { title: string; subtitle?: string })
   );
 }
 
+// Anything marked data-print-fit is shrunk (never enlarged) just before printing
+// so it fits on ONE A4 page: Production list, Freezer list and each driver's
+// loading sheet.
+function usePrintFitToOnePage() {
+  useEffect(() => {
+    const reset = () => {
+      document.querySelectorAll<HTMLElement>("[data-print-fit]").forEach((el) => {
+        el.style.zoom = "";
+      });
+    };
+    const fit = () => {
+      document.querySelectorAll<HTMLElement>("[data-print-fit]").forEach((el) => {
+        el.style.zoom = "";
+        const tb = Number(el.dataset.printMmTb) || 10;
+        const lr = Number(el.dataset.printMmLr) || 10;
+        const extra = Number(el.dataset.printExtra) || 0;
+        const table = el.querySelector("table");
+        if (!table) return;
+        const mm = 96 / 25.4;
+        const availH = (297 - 2 * tb) * mm * 0.96;
+        const availW = (210 - 2 * lr) * mm * 0.99;
+        const h = (table as HTMLElement).offsetHeight + extra;
+        const w = (table as HTMLElement).offsetWidth;
+        let scale = Math.min(1, availH / Math.max(h, 1), availW / Math.max(w, 1));
+        scale = Math.max(0.4, scale);
+        if (scale < 0.999) el.style.zoom = String(Math.round(scale * 1000) / 1000);
+      });
+    };
+    window.addEventListener("beforeprint", fit);
+    window.addEventListener("afterprint", reset);
+    return () => {
+      window.removeEventListener("beforeprint", fit);
+      window.removeEventListener("afterprint", reset);
+    };
+  }, []);
+}
+
 function AdminPage() {
+  usePrintFitToOnePage();
   const qc = useQueryClient();
   const { data: customers } = useSuspenseQuery(customersQuery);
   const { data: submissions } = useSuspenseQuery(submissionsQuery);
@@ -3665,6 +3703,12 @@ function ProductionListsTab() {
         )}
       </div>
 
+      <div
+        data-print-fit="1"
+        data-print-mm-tb={layout.marginTopBottomMm}
+        data-print-mm-lr={layout.marginLeftRightMm}
+        data-print-extra={Math.round((fontSize + 4) * 1.5 + 10)}
+      >
       {/* ============ PRINT-ONLY HEADING ============ */}
       <div className="hidden print:block" style={{ marginBottom: 6 }}>
         <div style={{ fontSize: fontSize + 4, fontWeight: 800 }}>
@@ -3762,6 +3806,7 @@ function ProductionListsTab() {
           </div>
         </div>
       )}
+      </div>
     </section>
   );
 }
@@ -4140,6 +4185,10 @@ function LoadingSheetTab() {
             return (
               <div
                 key={b.driver}
+                data-print-fit="1"
+                data-print-mm-tb={layout.marginTopBottomMm}
+                data-print-mm-lr={layout.marginLeftRightMm}
+                data-print-extra={Math.round((fs + 2) * 1.6 + 24)}
                 className={`ls-block bg-white rounded-2xl border shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none ${
                   printed ? "border-slate-200" : "border-slate-200 opacity-50 print:hidden"
                 } ${layout.pagePerDriver && !last ? "ls-break" : "print:mb-6"}`}
