@@ -141,13 +141,13 @@ function LockScreen({
   onUnlock: (e: React.FormEvent) => void;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-[#e2e8f0] shadow-sm p-8 max-w-sm mx-auto text-center space-y-4">
-      <div className="w-12 h-12 mx-auto rounded-full bg-[#f1f5f9] border border-[#e2e8f0] flex items-center justify-center text-xl">
+    <div className="bg-white rounded-2xl border border-[#e8dcc8] shadow-sm p-8 max-w-sm mx-auto text-center space-y-4">
+      <div className="w-12 h-12 mx-auto rounded-full bg-[#fdf8f1] border border-[#e8dcc8] flex items-center justify-center text-xl">
         🔒
       </div>
       <div>
-        <h3 className="font-bold text-[#0f172a]">This section is locked</h3>
-        <p className="text-xs text-[#64748b] mt-1">Enter the admin password to continue.</p>
+        <h3 className="font-bold text-[#2a1810]">This section is locked</h3>
+        <p className="text-xs text-[#8b6f4e] mt-1">Enter the admin password to continue.</p>
       </div>
       <form onSubmit={onUnlock} className="space-y-2">
         <input
@@ -156,14 +156,14 @@ function LockScreen({
           value={pwInput}
           onChange={(e) => setPwInput(e.target.value)}
           placeholder="Password"
-          className={`w-full bg-[#f1f5f9] border rounded-xl px-4 py-2.5 text-sm text-center focus:outline-none ${
-            pwError ? "border-red-400" : "border-[#e2e8f0] focus:border-[#dc2626]"
+          className={`w-full bg-[#fdf8f1] border rounded-xl px-4 py-2.5 text-sm text-center focus:outline-none ${
+            pwError ? "border-red-400" : "border-[#e8dcc8] focus:border-[#c8362b]"
           }`}
         />
         {pwError && <p className="text-xs text-red-600">Incorrect password, try again.</p>}
         <button
           type="submit"
-          className="w-full bg-[#2a3a8f] hover:bg-[#1d2a6e] text-white font-bold py-2.5 rounded-xl transition text-sm"
+          className="w-full bg-[#c8362b] hover:bg-[#a82a22] text-white font-bold py-2.5 rounded-xl transition text-sm"
         >
           Unlock
         </button>
@@ -366,25 +366,25 @@ function SheetContextModal({
   return (
     <div className="fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl max-w-sm w-full shadow-xl p-5 space-y-3">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#2a3a8f]">{tabName} tab</div>
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[#c8362b]">{tabName} tab</div>
         {notice.changed ? (
           <>
-            <h3 className="font-bold text-[#0f172a]">Sheet changed</h3>
-            <p className="text-sm text-[#475569]">
+            <h3 className="font-bold text-[#2a1810]">Sheet changed</h3>
+            <p className="text-sm text-[#6b5544]">
               You were working on the <span className="font-semibold">{notice.fromLabel}</span> sheet — you're now on{" "}
               <span className="font-semibold">{notice.toLabel}</span>. Each sheet keeps its own {itemLabel}, so nothing from before was removed.
             </p>
-            <p className="text-sm text-[#475569]">Carry over the same {itemLabel} to this sheet?</p>
+            <p className="text-sm text-[#6b5544]">Carry over the same {itemLabel} to this sheet?</p>
             <div className="flex gap-2 pt-2">
               <button
                 onClick={() => { onAcknowledge(); onCarryOver?.(false); }}
-                className="flex-1 px-3 py-2 rounded-lg border border-[#e2e8f0] text-sm font-semibold hover:bg-[#f1f5f9]"
+                className="flex-1 px-3 py-2 rounded-lg border border-[#e8dcc8] text-sm font-semibold hover:bg-[#fdf8f1]"
               >
                 No, I'll enter new
               </button>
               <button
                 onClick={() => { onAcknowledge(); onCarryOver?.(true); }}
-                className="flex-1 px-3 py-2 rounded-lg bg-[#2a3a8f] text-white text-sm font-semibold hover:bg-[#1d2a6e]"
+                className="flex-1 px-3 py-2 rounded-lg bg-[#c8362b] text-white text-sm font-semibold hover:bg-[#a82a22]"
               >
                 Yes, use same
               </button>
@@ -392,13 +392,13 @@ function SheetContextModal({
           </>
         ) : (
           <>
-            <h3 className="font-bold text-[#0f172a]">Working on: {notice.toLabel}</h3>
-            <p className="text-sm text-[#475569]">
+            <h3 className="font-bold text-[#2a1810]">Working on: {notice.toLabel}</h3>
+            <p className="text-sm text-[#6b5544]">
               Heads up — this data belongs to the <span className="font-semibold">{notice.toLabel}</span> sheet. Other day-ranges keep their own separate data.
             </p>
             <button
               onClick={onAcknowledge}
-              className="w-full px-3 py-2 rounded-lg bg-[#2a3a8f] text-white text-sm font-semibold hover:bg-[#1d2a6e]"
+              className="w-full px-3 py-2 rounded-lg bg-[#c8362b] text-white text-sm font-semibold hover:bg-[#a82a22]"
             >
               Got it
             </button>
@@ -415,7 +415,7 @@ function CenterLoader({ title, subtitle }: { title: string; subtitle?: string })
     <div className="fixed inset-0 z-[80] bg-black/40 flex items-center justify-center p-6">
       <div className="bg-white rounded-3xl shadow-xl px-8 py-7 flex flex-col items-center gap-4 max-w-xs w-full text-center">
         <svg
-          className="animate-spin w-9 h-9 text-[#2a3a8f]"
+          className="animate-spin w-9 h-9 text-[#c8362b]"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
@@ -424,8 +424,8 @@ function CenterLoader({ title, subtitle }: { title: string; subtitle?: string })
           <path className="opacity-90" fill="currentColor" d="M12 2a10 10 0 0 1 10 10h-4a6 6 0 0 0-6-6V2z" />
         </svg>
         <div>
-          <p className="font-bold text-[#0f172a]">{title}</p>
-          {subtitle && <p className="text-xs text-[#64748b] mt-1">{subtitle}</p>}
+          <p className="font-bold text-[#2a1810]">{title}</p>
+          {subtitle && <p className="text-xs text-[#8b6f4e] mt-1">{subtitle}</p>}
         </div>
       </div>
     </div>
@@ -983,18 +983,18 @@ function AdminPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f1f5f9] text-[#0f172a]">
-      <header className="bg-white border-b border-[#e2e8f0] print:hidden">
+    <div className="min-h-screen bg-[#fdf8f1] text-[#2a1810]">
+      <header className="bg-white border-b border-[#e8dcc8] print:hidden">
         <div className="max-w-6xl mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Link to="/" className="text-sm px-3 py-2 rounded-lg border border-[#e2e8f0] hover:bg-[#f1f5f9]" aria-label="Back to home">
+            <Link to="/" className="text-sm px-3 py-2 rounded-lg border border-[#e8dcc8] hover:bg-[#fdf8f1]" aria-label="Back to home">
               ← Back
             </Link>
             <Link to="/" className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#c8362b] to-[#8b1e1e] flex items-center justify-center text-white font-bold text-lg shadow-sm">P</div>
               <div>
                 <h1 className="font-bold text-lg leading-none">Portugal Bakery</h1>
-                <p className="text-xs text-[#64748b]">Admin Dashboard</p>
+                <p className="text-xs text-[#8b6f4e]">Admin Dashboard</p>
               </div>
             </Link>
           </div>
@@ -1003,8 +1003,8 @@ function AdminPage() {
               onClick={toggleSound}
               className={`text-sm px-3 py-2 rounded-lg border font-semibold ${
                 soundEnabled
-                  ? "border-[#0f172a] bg-[#0f172a] text-white"
-                  : "border-[#e2e8f0] text-[#64748b] hover:bg-[#f1f5f9]"
+                  ? "border-[#2a1810] bg-[#2a1810] text-white"
+                  : "border-[#e8dcc8] text-[#8b6f4e] hover:bg-[#fdf8f1]"
               }`}
               title={soundEnabled ? "New-order sound alerts are ON — click to mute" : "New-order sound alerts are OFF — click to unmute"}
             >
@@ -1012,7 +1012,7 @@ function AdminPage() {
             </button>
             <button
               onClick={() => shoutAlert("NEW ORDER", audioCtxRef.current)}
-              className="text-sm px-3 py-2 rounded-lg border border-[#e2e8f0] hover:bg-[#f1f5f9]"
+              className="text-sm px-3 py-2 rounded-lg border border-[#e8dcc8] hover:bg-[#fdf8f1]"
               title="Play the alert now, without waiting for a real order"
             >
               🔔 Test Alert
@@ -1026,7 +1026,7 @@ function AdminPage() {
               📊 {sheetInfo?.label ?? "…"} Sheet
             </a>
             <button onClick={handleSync} disabled={syncing}
-              className="text-sm px-3 py-2 rounded-lg border border-[#0f172a] hover:bg-[#0f172a] hover:text-white disabled:opacity-50">
+              className="text-sm px-3 py-2 rounded-lg border border-[#2a1810] hover:bg-[#2a1810] hover:text-white disabled:opacity-50">
               {syncing ? "Syncing…" : "↻ Re-sync"}
             </button>
             {unlocked && (
@@ -1035,7 +1035,7 @@ function AdminPage() {
                   setUnlocked(false);
                   sessionStorage.removeItem(UNLOCK_STORAGE_KEY);
                 }}
-                className="text-sm px-3 py-2 rounded-lg border border-[#e2e8f0] hover:bg-[#f1f5f9]"
+                className="text-sm px-3 py-2 rounded-lg border border-[#e8dcc8] hover:bg-[#fdf8f1]"
                 title="Lock protected tabs again"
               >
                 🔒 Lock
@@ -1044,7 +1044,7 @@ function AdminPage() {
           </div>
         </div>
         {syncMsg && (
-          <div className="max-w-6xl mx-auto px-6 pb-3 text-sm text-[#475569]">{syncMsg}</div>
+          <div className="max-w-6xl mx-auto px-6 pb-3 text-sm text-[#6b5544]">{syncMsg}</div>
         )}
       </header>
 
@@ -1061,20 +1061,20 @@ function AdminPage() {
             { label: "Orders Logged", value: submissions.length },
             { label: "Active Sheet", value: sheetInfo ? `✓ ${sheetInfo.label}` : "✓ Connected" },
           ].map((s) => (
-            <div key={s.label} className="bg-white rounded-2xl border border-[#e2e8f0] p-4 shadow-sm">
-              <div className="text-xs uppercase tracking-wider text-[#64748b] font-semibold">{s.label}</div>
+            <div key={s.label} className="bg-white rounded-2xl border border-[#e8dcc8] p-4 shadow-sm">
+              <div className="text-xs uppercase tracking-wider text-[#8b6f4e] font-semibold">{s.label}</div>
               <div className="text-xl font-bold mt-1 truncate">{s.value}</div>
             </div>
           ))}
         </section>
 
-        <div className="flex gap-1 bg-white border border-[#e2e8f0] rounded-xl p-1 w-fit flex-wrap print:hidden">
+        <div className="flex gap-1 bg-white border border-[#e8dcc8] rounded-xl p-1 w-fit flex-wrap print:hidden">
           {(["customers", "manual", "linked", "print", "kota", "production", "loading", "history", "analytics", "estimates", "stocks", "drivers"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
               className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition ${
-                tab === t ? "bg-[#2a3a8f] text-white" : "text-[#475569] hover:bg-[#f1f5f9]"
+                tab === t ? "bg-[#c8362b] text-white" : "text-[#6b5544] hover:bg-[#fdf8f1]"
               }`}
             >
               {t === "customers"
@@ -1119,19 +1119,19 @@ function AdminPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search customers by name or driver…"
-                  className="w-full bg-white border border-[#e2e8f0] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#2a3a8f]"
+                  className="w-full bg-white border border-[#e8dcc8] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#c8362b]"
                 />
                 {search && (
                   <button
                     onClick={() => setSearch("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748b] hover:text-[#0f172a] text-lg leading-none"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b6f4e] hover:text-[#2a1810] text-lg leading-none"
                     title="Clear search"
                   >
                     ×
                   </button>
                 )}
               </div>
-              <div className="flex gap-1 bg-white border border-[#e2e8f0] rounded-xl p-1 flex-wrap">
+              <div className="flex gap-1 bg-white border border-[#e8dcc8] rounded-xl p-1 flex-wrap">
                 {([
                   { id: "all", label: `All (${customers.length})` },
                   { id: "pinned", label: `★ Manual (${manualRegulars.length})` },
@@ -1142,7 +1142,7 @@ function AdminPage() {
                     key={f.id}
                     onClick={() => setCustomerStatusFilter(f.id)}
                     className={`px-3 py-1 rounded-lg text-xs font-semibold ${
-                      customerStatusFilter === f.id ? "bg-[#2a3a8f] text-white" : "text-[#475569] hover:bg-[#f1f5f9]"
+                      customerStatusFilter === f.id ? "bg-[#c8362b] text-white" : "text-[#6b5544] hover:bg-[#fdf8f1]"
                     }`}
                   >
                     {f.label}
@@ -1152,14 +1152,14 @@ function AdminPage() {
               <select
                 value={customerDriverFilter}
                 onChange={(e) => setCustomerDriverFilter(e.target.value)}
-                className="bg-white border border-[#e2e8f0] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#2a3a8f]"
+                className="bg-white border border-[#e8dcc8] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#c8362b]"
               >
                 <option value="__all__">All drivers</option>
                 {customerDriverOptions.map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}
               </select>
-              <div className="flex gap-1 bg-white border border-[#e2e8f0] rounded-xl p-1 flex-wrap">
+              <div className="flex gap-1 bg-white border border-[#e8dcc8] rounded-xl p-1 flex-wrap">
                 {([
                   { id: "all", label: `All (${customers.length})` },
                   { id: "printer", label: `🖨️ Printer (${Object.values(invoiceTypes).filter((v) => v === "printer").length})` },
@@ -1170,7 +1170,7 @@ function AdminPage() {
                     key={f.id}
                     onClick={() => setCustomerInvoiceFilter(f.id)}
                     className={`px-3 py-1 rounded-lg text-xs font-semibold ${
-                      customerInvoiceFilter === f.id ? "bg-[#0f172a] text-white" : "text-[#475569] hover:bg-[#f1f5f9]"
+                      customerInvoiceFilter === f.id ? "bg-[#2a1810] text-white" : "text-[#6b5544] hover:bg-[#fdf8f1]"
                     }`}
                   >
                     {f.label}
@@ -1179,21 +1179,21 @@ function AdminPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-[#e2e8f0] divide-y divide-[#e2e8f0] shadow-sm overflow-hidden">
+            <div className="bg-white rounded-2xl border border-[#e8dcc8] divide-y divide-[#e8dcc8] shadow-sm overflow-hidden">
               {filteredCustomers.length === 0 && (
-                <div className="p-6 text-center text-sm text-[#64748b]">No customers match your filter.</div>
+                <div className="p-6 text-center text-sm text-[#8b6f4e]">No customers match your filter.</div>
               )}
               {filteredCustomers.map((c) => {
                 const onSheetQty = sheetQtyBySlug.get(c.slug) ?? 0;
                 const isPinned = manualRegulars.includes(c.slug);
                 return (
-                  <div key={c.id} className="p-3 flex flex-wrap items-center justify-between gap-3 hover:bg-[#f1f5f9]">
+                  <div key={c.id} className="p-3 flex flex-wrap items-center justify-between gap-3 hover:bg-[#fdf8f1]">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <button
                         onClick={() => toggleManualRegular(c.slug)}
                         title={isPinned ? "Pinned in Manual Orders — click to unpin" : "Pin to Manual Regulars"}
                         className={`text-lg leading-none transition ${
-                          isPinned ? "text-amber-500" : "text-[#cbd5e1] hover:text-amber-400"
+                          isPinned ? "text-amber-500" : "text-[#d5c5ae] hover:text-amber-400"
                         }`}
                       >
                         ★
@@ -1206,19 +1206,19 @@ function AdminPage() {
                               🟢 {onSheetQty} on sheet
                             </span>
                           ) : (
-                            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#f1f5f9] border border-[#e2e8f0] text-[#64748b]">
+                            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#fdf8f1] border border-[#e8dcc8] text-[#8b6f4e]">
                               0 on sheet
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-[#64748b] truncate">
+                        <div className="text-xs text-[#8b6f4e] truncate">
                           /order/{c.slug}{c.driver ? ` · ${c.driver}` : ""}
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <div
-                        className="flex items-center rounded-lg border border-[#e2e8f0] overflow-hidden"
+                        className="flex items-center rounded-lg border border-[#e8dcc8] overflow-hidden"
                         title="How this customer gets their invoice — 🖨️ printed, ✍️ hand-written, or ⬜ neither"
                       >
                         <button
@@ -1231,8 +1231,8 @@ function AdminPage() {
                           disabled={savingInvoiceSlug === c.slug}
                           className={`px-2 py-1.5 text-xs font-bold transition ${
                             invoiceTypes[c.slug] === "printer"
-                              ? "bg-[#0f172a] text-white"
-                              : "text-[#64748b] hover:bg-[#f1f5f9]"
+                              ? "bg-[#2a1810] text-white"
+                              : "text-[#8b6f4e] hover:bg-[#fdf8f1]"
                           }`}
                           title="Printer — gets a printed invoice"
                         >
@@ -1246,10 +1246,10 @@ function AdminPage() {
                             )
                           }
                           disabled={savingInvoiceSlug === c.slug}
-                          className={`px-2 py-1.5 text-xs font-bold transition border-l border-[#e2e8f0] ${
+                          className={`px-2 py-1.5 text-xs font-bold transition border-l border-[#e8dcc8] ${
                             invoiceTypes[c.slug] === "written"
-                              ? "bg-[#2a3a8f] text-white"
-                              : "text-[#64748b] hover:bg-[#f1f5f9]"
+                              ? "bg-[#c8362b] text-white"
+                              : "text-[#8b6f4e] hover:bg-[#fdf8f1]"
                           }`}
                           title="Written — hand-written invoice"
                         >
@@ -1258,10 +1258,10 @@ function AdminPage() {
                         <button
                           onClick={() => void setInvoiceTypeFor(c.slug, null)}
                           disabled={savingInvoiceSlug === c.slug}
-                          className={`px-2 py-1.5 text-xs font-bold transition border-l border-[#e2e8f0] ${
+                          className={`px-2 py-1.5 text-xs font-bold transition border-l border-[#e8dcc8] ${
                             !invoiceTypes[c.slug]
-                              ? "bg-[#e2e8f0] text-[#0f172a]"
-                              : "text-[#64748b] hover:bg-[#f1f5f9]"
+                              ? "bg-[#e8dcc8] text-[#2a1810]"
+                              : "text-[#8b6f4e] hover:bg-[#fdf8f1]"
                           }`}
                           title="None — neither printed nor written"
                         >
@@ -1273,14 +1273,14 @@ function AdminPage() {
                           setManualSelectedSlug(c.slug);
                           setTab("manual");
                         }}
-                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#2a3a8f]/10 text-[#2a3a8f] hover:bg-[#2a3a8f] hover:text-white transition"
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#c8362b]/10 text-[#c8362b] hover:bg-[#c8362b] hover:text-white transition"
                         title="Enter or edit order in Manual Orders"
                       >
                         ⚡ Manual Order
                       </button>
                       <button
                         onClick={() => copyCustomerLink(c.slug)}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#e2e8f0] hover:bg-white transition"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#e8dcc8] hover:bg-white transition"
                         title="Copy customer order link"
                       >
                         {copiedSlug === c.slug ? "✓ Copied!" : "📋 Copy Link"}
@@ -1288,7 +1288,7 @@ function AdminPage() {
                       <Link
                         to="/order/$slug"
                         params={{ slug: c.slug }}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#e2e8f0] hover:bg-white"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#e8dcc8] hover:bg-white"
                       >
                         Open
                       </Link>
@@ -1335,10 +1335,10 @@ function AdminPage() {
         {tab === "history" && (
           <section className="space-y-4">
             {/* Order History Retention (6 weeks) & Notification Banner */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl px-4 py-2.5 text-xs">
-              <div className="flex flex-wrap items-center gap-2 text-[#0f172a]">
-                <span className="font-bold text-[#2a3a8f]">📅 Order History (6 Weeks)</span>
-                <span className="text-[#64748b]">·</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-4 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-[#2a1810]">
+                <span className="font-bold text-[#c8362b]">📅 Order History (6 Weeks)</span>
+                <span className="text-[#8b6f4e]">·</span>
                 <span>
                   Showing <strong>{submissions.length}</strong> orders from the last 6 weeks
                   {retentionInfo?.oldestCreatedAt
@@ -1347,8 +1347,8 @@ function AdminPage() {
                 </span>
                 {retentionInfo?.nextClearDateISO && (
                   <>
-                    <span className="text-[#64748b]">·</span>
-                    <span className="text-[#475569]">
+                    <span className="text-[#8b6f4e]">·</span>
+                    <span className="text-[#6b5544]">
                       Next 6-week mark: <strong>{retentionInfo.nextClearDateISO}</strong> (system will notify you before clearing)
                     </span>
                   </>
@@ -1365,26 +1365,26 @@ function AdminPage() {
                 )}
                 <button
                   onClick={() => setShowClearHistoryModal(true)}
-                  className="px-2.5 py-1 rounded-lg border border-[#e2e8f0] bg-white hover:bg-[#f1f5f9] text-[#475569] font-semibold transition-colors"
+                  className="px-2.5 py-1 rounded-lg border border-[#e8dcc8] bg-white hover:bg-[#f5ede0] text-[#6b5544] font-semibold transition-colors"
                 >
                   🧹 Clear &gt;6 Weeks Old
                 </button>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#e2e8f0] rounded-xl p-3 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#e8dcc8] rounded-xl p-3 shadow-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <label className="text-xs font-semibold text-[#475569]">Download orders for:</label>
+                <label className="text-xs font-semibold text-[#6b5544]">Download orders for:</label>
                 <input
                   type="date"
                   value={exportDate}
                   onChange={(e) => setExportDate(e.target.value)}
-                  className="border border-[#e2e8f0] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[#2a3a8f]"
+                  className="border border-[#e8dcc8] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[#c8362b]"
                 />
                 <button
                   onClick={handleExportOrders}
                   disabled={exporting}
-                  className="text-sm px-3 py-1.5 rounded-lg bg-[#2a3a8f] hover:bg-[#1d2a6e] disabled:bg-[#e2e8f0] disabled:text-[#64748b] text-white font-bold"
+                  className="text-sm px-3 py-1.5 rounded-lg bg-[#c8362b] hover:bg-[#a82a22] disabled:bg-[#e8dcc8] disabled:text-[#8b6f4e] text-white font-bold"
                 >
                   {exporting ? "Preparing…" : "⬇ Download"}
                 </button>
@@ -1395,12 +1395,12 @@ function AdminPage() {
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
                   placeholder="Search customer, person name, or comment…"
-                  className="border border-[#e2e8f0] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[#2a3a8f] min-w-[220px]"
+                  className="border border-[#e8dcc8] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[#c8362b] min-w-[220px]"
                 />
                 <select
                   value={historyTypeFilter}
                   onChange={(e) => setHistoryTypeFilter(e.target.value)}
-                  className="border border-[#e2e8f0] rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white focus:outline-none focus:border-[#2a3a8f]"
+                  className="border border-[#e8dcc8] rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white focus:outline-none focus:border-[#c8362b]"
                 >
                   <option value="all">All types</option>
                   <option value="new">New Order</option>
@@ -1412,13 +1412,13 @@ function AdminPage() {
             </div>
 
             {historyGroups.length === 0 && (
-              <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 text-center text-sm text-[#64748b] shadow-sm">
+              <div className="bg-white rounded-2xl border border-[#e8dcc8] p-6 text-center text-sm text-[#8b6f4e] shadow-sm">
                 No orders match your filter.
               </div>
             )}
             {historyGroups.map(([day, subs]) => (
               <div key={day}>
-                <h4 className="font-bold text-sm text-[#0f172a] mb-2">{dateLabel(day)}</h4>
+                <h4 className="font-bold text-sm text-[#2a1810] mb-2">{dateLabel(day)}</h4>
                 <div className="space-y-3">
                   {subs.map((s) => {
                     const tag = orderTypeTag(s.order_type);
@@ -1427,13 +1427,13 @@ function AdminPage() {
                       <button
                         key={s.id}
                         onClick={() => openDetail(s.id)}
-                        className="w-full text-left border border-[#e2e8f0] bg-white rounded-xl p-3 shadow-sm hover:bg-[#f1f5f9] transition-colors"
+                        className="w-full text-left border border-[#e8dcc8] bg-white rounded-xl p-3 shadow-sm hover:bg-[#fdf8f1] transition-colors"
                       >
                         <div className="flex items-center justify-between mb-1.5 gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-bold text-sm text-[#0f172a] truncate">{s.customer?.name ?? "—"}</span>
+                            <span className="font-bold text-sm text-[#2a1810] truncate">{s.customer?.name ?? "—"}</span>
                             {senderName && (
-                              <span className="text-xs px-2 py-0.5 rounded-md bg-[#f1f5f9] text-[#5c4433] font-semibold shrink-0">
+                              <span className="text-xs px-2 py-0.5 rounded-md bg-[#f5ede0] text-[#5c4433] font-semibold shrink-0">
                                 👤 {senderName}
                               </span>
                             )}
@@ -1443,16 +1443,16 @@ function AdminPage() {
                           </span>
                         </div>
                         {comment && (
-                          <div className="mb-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-[#0f172a]">
+                          <div className="mb-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-[#2a1810]">
                             <span className="font-bold text-amber-900">💬 Comment:</span>{" "}
                             <span className="font-medium">{comment}</span>
                           </div>
                         )}
-                        <div className="flex items-center justify-between text-xs text-[#64748b]">
+                        <div className="flex items-center justify-between text-xs text-[#8b6f4e]">
                           <span>
                             For {s.for_date} · {s.total_items} items · {new Date(s.created_at).toLocaleString()}
                           </span>
-                          <span className="text-[#2a3a8f] font-semibold shrink-0">View order →</span>
+                          <span className="text-[#c8362b] font-semibold shrink-0">View order →</span>
                         </div>
                       </button>
                     );
@@ -1467,15 +1467,15 @@ function AdminPage() {
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-bold text-[#0f172a]">📊 Analytics</h2>
-                <p className="text-xs text-[#64748b]">
+                <h2 className="font-bold text-[#2a1810]">📊 Analytics</h2>
+                <p className="text-xs text-[#8b6f4e]">
                   Today’s numbers are for the current sheet cycle (delivery {saTomorrowISO()})
                 </p>
               </div>
-              <div className="flex gap-1 bg-white border border-[#e2e8f0] rounded-xl p-1">
+              <div className="flex gap-1 bg-white border border-[#e8dcc8] rounded-xl p-1">
                 {(["day", "week", "month"] as const).map((b) => (
                   <button key={b} onClick={() => setBucket(b)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold ${bucket === b ? "bg-[#2a3a8f] text-white" : "text-[#475569]"}`}>
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold ${bucket === b ? "bg-[#c8362b] text-white" : "text-[#6b5544]"}`}>
                     {b === "day" ? "Days" : b === "week" ? "Weeks" : "Months"}
                   </button>
                 ))}
@@ -1495,10 +1495,10 @@ function AdminPage() {
                   hint: "items",
                 },
               ].map((k) => (
-                <div key={k.label} className="bg-white rounded-2xl border border-[#e2e8f0] p-4 shadow-sm">
-                  <div className="text-[10px] uppercase tracking-wider text-[#64748b] font-bold">{k.label}</div>
-                  <div className="text-2xl font-black text-[#0f172a] mt-1">{k.value}</div>
-                  <div className="text-[10px] text-[#64748b] mt-0.5">{k.hint}</div>
+                <div key={k.label} className="bg-white rounded-2xl border border-[#e8dcc8] p-4 shadow-sm">
+                  <div className="text-[10px] uppercase tracking-wider text-[#8b6f4e] font-bold">{k.label}</div>
+                  <div className="text-2xl font-black text-[#2a1810] mt-1">{k.value}</div>
+                  <div className="text-[10px] text-[#8b6f4e] mt-0.5">{k.hint}</div>
                 </div>
               ))}
             </div>
@@ -1507,7 +1507,7 @@ function AdminPage() {
             <ChartCard title={`Items over time (${bucket === "day" ? "last 14 days" : bucket === "week" ? "last 10 weeks" : "last 12 months"})`}>
               <ResponsiveContainer width="100%" height={280}>
                 <LineChart data={timeSeries}>
-                  <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+                  <CartesianGrid stroke="#e8dcc8" strokeDasharray="3 3" />
                   <XAxis
                     dataKey="key"
                     tick={{ fontSize: 11 }}
@@ -1518,7 +1518,7 @@ function AdminPage() {
                     labelFormatter={(k: string) => bucketLabel(k, bucket)}
                     formatter={(v: number) => [`${v} items`, "Items"]}
                   />
-                  <Line type="monotone" dataKey="value" stroke="#2a3a8f" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="value" stroke="#c8362b" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
                 </LineChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -1528,22 +1528,22 @@ function AdminPage() {
               <ChartCard title="Top 10 products (last 6 weeks)">
                 <ResponsiveContainer width="100%" height={320}>
                   <BarChart data={topProducts} layout="vertical" margin={{ left: 8, right: 16 }}>
-                    <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" horizontal={false} />
+                    <CartesianGrid stroke="#e8dcc8" strokeDasharray="3 3" horizontal={false} />
                     <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
                     <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} width={150} />
                     <Tooltip formatter={(v: number) => [`${v} items`, "Quantity"]} />
-                    <Bar dataKey="qty" fill="#2a3a8f" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="qty" fill="#c8362b" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartCard>
               <ChartCard title="Top 10 customers (last 6 weeks)">
                 <ResponsiveContainer width="100%" height={320}>
                   <BarChart data={topCustomers} layout="vertical" margin={{ left: 8, right: 16 }}>
-                    <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" horizontal={false} />
+                    <CartesianGrid stroke="#e8dcc8" strokeDasharray="3 3" horizontal={false} />
                     <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
                     <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} width={150} />
                     <Tooltip formatter={(v: number) => [`${v} items`, "Items"]} />
-                    <Bar dataKey="qty" fill="#0f172a" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="qty" fill="#2a1810" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </ChartCard>
@@ -1551,24 +1551,24 @@ function AdminPage() {
 
             {/* Driver breakdown + Linked vs Manual */}
             <div className="grid gap-4 lg:grid-cols-2">
-              <div className="bg-white rounded-2xl border border-[#e2e8f0] p-4 shadow-sm space-y-3">
+              <div className="bg-white rounded-2xl border border-[#e8dcc8] p-4 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm text-[#0f172a]">🚚 Current sheet by driver</h3>
-                  <span className="text-xs text-[#64748b]">{fmtQty(driverSheetTotal)} items</span>
+                  <h3 className="font-bold text-sm text-[#2a1810]">🚚 Current sheet by driver</h3>
+                  <span className="text-xs text-[#8b6f4e]">{fmtQty(driverSheetTotal)} items</span>
                 </div>
                 {driverBreakdown.length === 0 ? (
-                  <p className="text-xs text-[#64748b]">No orders on the current sheet.</p>
+                  <p className="text-xs text-[#8b6f4e]">No orders on the current sheet.</p>
                 ) : (
                   <div className="space-y-2.5">
                     {driverBreakdown.map(([driver, qty]) => (
                       <div key={driver}>
-                        <div className="flex items-center justify-between text-xs font-semibold text-[#0f172a]">
+                        <div className="flex items-center justify-between text-xs font-semibold text-[#2a1810]">
                           <span>{driver}</span>
                           <span>{fmtQty(qty)}</span>
                         </div>
-                        <div className="h-2.5 bg-[#f1f5f9] rounded-full overflow-hidden mt-1">
+                        <div className="h-2.5 bg-[#fdf8f1] rounded-full overflow-hidden mt-1">
                           <div
-                            className="h-full rounded-full bg-[#2a3a8f]"
+                            className="h-full rounded-full bg-[#c8362b]"
                             style={{ width: `${driverBreakdown[0][1] > 0 ? (qty / driverBreakdown[0][1]) * 100 : 0}%` }}
                           />
                         </div>
@@ -1578,22 +1578,22 @@ function AdminPage() {
                 )}
               </div>
 
-              <div className="bg-white rounded-2xl border border-[#e2e8f0] p-4 shadow-sm space-y-3">
-                <h3 className="font-bold text-sm text-[#0f172a]">🔗 Linked vs ⚡ Manual (today)</h3>
+              <div className="bg-white rounded-2xl border border-[#e8dcc8] p-4 shadow-sm space-y-3">
+                <h3 className="font-bold text-sm text-[#2a1810]">🔗 Linked vs ⚡ Manual (today)</h3>
                 {todayStats.linkedOrders + todayStats.manualOrders === 0 ? (
-                  <p className="text-xs text-[#64748b]">No orders yet today.</p>
+                  <p className="text-xs text-[#8b6f4e]">No orders yet today.</p>
                 ) : (
                   <>
-                    <div className="flex h-4 rounded-full overflow-hidden border border-[#e2e8f0]">
+                    <div className="flex h-4 rounded-full overflow-hidden border border-[#e8dcc8]">
                       <div
-                        className="bg-[#0f172a]"
+                        className="bg-[#2a1810]"
                         style={{
                           width: `${(todayStats.linkedOrders / Math.max(1, todayStats.linkedOrders + todayStats.manualOrders)) * 100}%`,
                         }}
                         title="Linked orders"
                       />
                       <div
-                        className="bg-[#2a3a8f]"
+                        className="bg-[#c8362b]"
                         style={{
                           width: `${(todayStats.manualOrders / Math.max(1, todayStats.linkedOrders + todayStats.manualOrders)) * 100}%`,
                         }}
@@ -1601,15 +1601,15 @@ function AdminPage() {
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="bg-[#f1f5f9] rounded-xl p-2.5">
-                        <div className="text-[10px] font-bold uppercase text-[#64748b]">🔗 From customer links</div>
-                        <div className="text-lg font-black text-[#0f172a]">{todayStats.linkedOrders}</div>
-                        <div className="text-[10px] text-[#64748b]">{fmtQty(todayStats.linkedItems)} items</div>
+                      <div className="bg-[#fdf8f1] rounded-xl p-2.5">
+                        <div className="text-[10px] font-bold uppercase text-[#8b6f4e]">🔗 From customer links</div>
+                        <div className="text-lg font-black text-[#2a1810]">{todayStats.linkedOrders}</div>
+                        <div className="text-[10px] text-[#8b6f4e]">{fmtQty(todayStats.linkedItems)} items</div>
                       </div>
-                      <div className="bg-[#f1f5f9] rounded-xl p-2.5">
-                        <div className="text-[10px] font-bold uppercase text-[#64748b]">⚡ Typed by you</div>
-                        <div className="text-lg font-black text-[#0f172a]">{todayStats.manualOrders}</div>
-                        <div className="text-[10px] text-[#64748b]">{fmtQty(todayStats.manualItems)} items</div>
+                      <div className="bg-[#fdf8f1] rounded-xl p-2.5">
+                        <div className="text-[10px] font-bold uppercase text-[#8b6f4e]">⚡ Typed by you</div>
+                        <div className="text-lg font-black text-[#2a1810]">{todayStats.manualOrders}</div>
+                        <div className="text-[10px] text-[#8b6f4e]">{fmtQty(todayStats.manualItems)} items</div>
                       </div>
                     </div>
                   </>
@@ -1618,7 +1618,7 @@ function AdminPage() {
             </div>
 
             {analytics.daily.length === 0 && (
-              <p className="text-center text-xs text-[#64748b]">
+              <p className="text-center text-xs text-[#8b6f4e]">
                 No orders yet — charts will update automatically as orders come in.
               </p>
             )}
@@ -1635,12 +1635,12 @@ function AdminPage() {
       {detailId && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setDetailId(null)}>
           <div className="bg-white rounded-2xl max-w-md w-full max-h-[85vh] overflow-auto shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-[#e2e8f0] sticky top-0 bg-white">
-              <h3 className="font-bold text-[#0f172a]">Order details</h3>
-              <button onClick={() => setDetailId(null)} className="text-2xl leading-none text-[#64748b]">×</button>
+            <div className="flex items-center justify-between p-4 border-b border-[#e8dcc8] sticky top-0 bg-white">
+              <h3 className="font-bold text-[#2a1810]">Order details</h3>
+              <button onClick={() => setDetailId(null)} className="text-2xl leading-none text-[#8b6f4e]">×</button>
             </div>
             <div className="p-4 space-y-3">
-              {detailLoading && <p className="text-sm text-[#64748b]">Loading…</p>}
+              {detailLoading && <p className="text-sm text-[#8b6f4e]">Loading…</p>}
               {detail && (() => {
                 const tag = orderTypeTag((detail as any).order_type);
                 const { senderName, comment } = parseOrderMessage((detail as any).message);
@@ -1648,8 +1648,8 @@ function AdminPage() {
                   <>
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-bold text-base text-[#0f172a]">{detail.customer?.name ?? "—"}</div>
-                        <div className="text-xs text-[#64748b] mt-0.5">
+                        <div className="font-bold text-base text-[#2a1810]">{detail.customer?.name ?? "—"}</div>
+                        <div className="text-xs text-[#8b6f4e] mt-0.5">
                           For {detail.for_date} · {detail.total_items} items · {new Date(detail.created_at).toLocaleString()}
                         </div>
                       </div>
@@ -1659,24 +1659,24 @@ function AdminPage() {
                     </div>
 
                     {/* Customer Name & Comment Box */}
-                    <div className="rounded-xl border border-[#e2e8f0] bg-[#f1f5f9] p-3 space-y-2 text-xs">
+                    <div className="rounded-xl border border-[#e8dcc8] bg-[#fdf8f1] p-3 space-y-2 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#475569]">👤 Placed by (Customer Name):</span>
-                        <span className="font-bold text-[#0f172a] text-sm">{senderName || "—"}</span>
+                        <span className="font-semibold text-[#6b5544]">👤 Placed by (Customer Name):</span>
+                        <span className="font-bold text-[#2a1810] text-sm">{senderName || "—"}</span>
                       </div>
-                      <div className="border-t border-[#e2e8f0] pt-2">
-                        <div className="font-semibold text-[#475569] mb-1">💬 Customer Comment / Note:</div>
+                      <div className="border-t border-[#e8dcc8] pt-2">
+                        <div className="font-semibold text-[#6b5544] mb-1">💬 Customer Comment / Note:</div>
                         {comment ? (
-                          <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm font-semibold text-[#0f172a]">
+                          <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm font-semibold text-[#2a1810]">
                             {comment}
                           </div>
                         ) : (
-                          <div className="text-xs italic text-[#64748b]">No comment left on this order.</div>
+                          <div className="text-xs italic text-[#8b6f4e]">No comment left on this order.</div>
                         )}
                       </div>
                     </div>
 
-                    <ul className="text-sm divide-y divide-[#e2e8f0] border border-[#e2e8f0] rounded-xl">
+                    <ul className="text-sm divide-y divide-[#e8dcc8] border border-[#e8dcc8] rounded-xl">
                       {detail.items.map((it, i) => (
                         <li key={i} className="flex justify-between px-3 py-2">
                           <span>{it.product_name}</span>
@@ -1705,8 +1705,8 @@ function AdminPage() {
               <div className="flex items-center gap-2.5">
                 <span className="text-2xl">🔔</span>
                 <div>
-                  <h3 className="font-bold text-[#0f172a] text-base">Order History Notice (6 Weeks)</h3>
-                  <p className="text-xs text-[#64748b]">Confirmation required before clearing old history</p>
+                  <h3 className="font-bold text-[#2a1810] text-base">Order History Notice (6 Weeks)</h3>
+                  <p className="text-xs text-[#8b6f4e]">Confirmation required before clearing old history</p>
                 </div>
               </div>
               <button
@@ -1714,13 +1714,13 @@ function AdminPage() {
                   setShowClearHistoryModal(false);
                   setDismissedExpiryPrompt(true);
                 }}
-                className="text-2xl leading-none text-[#64748b]"
+                className="text-2xl leading-none text-[#8b6f4e]"
               >
                 ×
               </button>
             </div>
 
-            <div className="rounded-xl bg-[#f1f5f9] border border-[#e2e8f0] p-3.5 text-xs text-[#0f172a] space-y-1.5">
+            <div className="rounded-xl bg-[#fdf8f1] border border-[#e8dcc8] p-3.5 text-xs text-[#2a1810] space-y-1.5">
               <p>
                 Order history is kept for <strong>6 weeks</strong> (cutoff date:{" "}
                 <strong>{retentionInfo?.cutoffDateISO ?? "—"}</strong>).
@@ -1739,13 +1739,13 @@ function AdminPage() {
                     : ""}
                 </p>
               )}
-              <p className="text-[#64748b]">
+              <p className="text-[#8b6f4e]">
                 Nothing is ever deleted automatically without notifying you first.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[#0f172a]">
+              <label className="text-xs font-bold text-[#2a1810]">
                 🔒 Enter the admin password to confirm
               </label>
               <input
@@ -1765,7 +1765,7 @@ function AdminPage() {
                 className={`w-full border rounded-xl px-3 py-2 text-sm focus:outline-none ${
                   clearPwError
                     ? "border-red-500 focus:border-red-500"
-                    : "border-[#e2e8f0] focus:border-[#dc2626]"
+                    : "border-[#e8dcc8] focus:border-[#c8362b]"
                 }`}
               />
               {clearPwError && (
@@ -1779,14 +1779,14 @@ function AdminPage() {
                   setShowClearHistoryModal(false);
                   setDismissedExpiryPrompt(true);
                 }}
-                className="px-3.5 py-2 rounded-xl border border-[#e2e8f0] text-xs font-semibold text-[#475569] hover:bg-[#f1f5f9]"
+                className="px-3.5 py-2 rounded-xl border border-[#e8dcc8] text-xs font-semibold text-[#6b5544] hover:bg-[#fdf8f1]"
               >
                 Keep History / Remind Later
               </button>
               <button
                 onClick={handleConfirmClearOldHistory}
                 disabled={clearingHistory || (retentionInfo?.expiredCount ?? 0) === 0}
-                className="px-4 py-2 rounded-xl bg-[#dc2626] hover:bg-[#1d2a6e] disabled:bg-[#e2e8f0] disabled:text-[#64748b] text-white text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-[#c8362b] hover:bg-[#a82a22] disabled:bg-[#e8dcc8] disabled:text-[#8b6f4e] text-white text-xs font-bold"
               >
                 {clearingHistory
                   ? "Clearing…"
@@ -1929,12 +1929,12 @@ function EstimatesTab() {
   return (
     <section className="space-y-3 max-w-md">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 bg-white border border-[#e2e8f0] rounded-xl p-1">
+        <div className="flex gap-1 bg-white border border-[#e8dcc8] rounded-xl p-1">
           {(["Production", "Freezer"] as const).map((s) => (
             <button
               key={s}
               onClick={() => setSection(s)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold ${section === s ? "bg-[#2a3a8f] text-white" : "text-[#475569]"}`}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold ${section === s ? "bg-[#c8362b] text-white" : "text-[#6b5544]"}`}
             >
               {s}
             </button>
@@ -1944,27 +1944,27 @@ function EstimatesTab() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search products…"
-          className="flex-1 min-w-[140px] bg-white border border-[#e2e8f0] rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-[#2a3a8f]"
+          className="flex-1 min-w-[140px] bg-white border border-[#e8dcc8] rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-[#c8362b]"
         />
-        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#475569] shrink-0">
+        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#6b5544] shrink-0">
           <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
           Show all
         </label>
       </div>
 
-      {query.isLoading && <p className="text-sm text-[#64748b]">Loading…</p>}
+      {query.isLoading && <p className="text-sm text-[#8b6f4e]">Loading…</p>}
       {query.isError && <p className="text-sm text-red-700">Failed to load: {(query.error as Error).message}</p>}
 
-      <div className="bg-white rounded-2xl border border-[#e2e8f0] divide-y divide-[#e2e8f0] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#e8dcc8] divide-y divide-[#e8dcc8] shadow-sm overflow-hidden">
         {filtered.length === 0 && !query.isLoading && (
-          <div className="p-6 text-center text-sm text-[#64748b]">
+          <div className="p-6 text-center text-sm text-[#8b6f4e]">
             {anyHasValue ? 'No products match. Toggle "Show all" to see everything.' : "No products match your search."}
           </div>
         )}
         {filtered.map((p) => (
-          <div key={p.id} className="px-3 py-2 flex items-center gap-2 hover:bg-[#f1f5f9]">
-            <div className="font-semibold text-sm truncate text-[#0f172a]">{p.name}</div>
-            <div className="flex-1 border-b border-dotted border-[#cbd5e1] min-w-[12px]" />
+          <div key={p.id} className="px-3 py-2 flex items-center gap-2 hover:bg-[#fdf8f1]">
+            <div className="font-semibold text-sm truncate text-[#2a1810]">{p.name}</div>
+            <div className="flex-1 border-b border-dotted border-[#e2d4be] min-w-[12px]" />
             <input
               type="number"
               inputMode="numeric"
@@ -1974,25 +1974,25 @@ function EstimatesTab() {
               onChange={(e) =>
                 setEdits((s) => ({ ...s, [p.id]: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)) }))
               }
-              className="w-20 h-8 text-center font-bold border border-[#e2e8f0] rounded-lg bg-[#f1f5f9] focus:outline-none focus:border-[#2a3a8f] shrink-0"
+              className="w-20 h-8 text-center font-bold border border-[#e8dcc8] rounded-lg bg-[#fdf8f1] focus:outline-none focus:border-[#c8362b] shrink-0"
             />
           </div>
         ))}
       </div>
 
-      <div className="flex items-center gap-3 sticky bottom-0 bg-[#f1f5f9] py-2">
-        <div className="text-xs text-[#64748b] flex-1">
+      <div className="flex items-center gap-3 sticky bottom-0 bg-[#fdf8f1] py-2">
+        <div className="text-xs text-[#8b6f4e] flex-1">
           {changedCount > 0 ? `${changedCount} change${changedCount === 1 ? "" : "s"} pending` : "No changes"}
         </div>
         <button
           onClick={handleSave}
           disabled={saving || changedCount === 0}
-          className="bg-[#2a3a8f] hover:bg-[#1d2a6e] disabled:bg-[#e2e8f0] disabled:text-[#64748b] text-white font-bold py-2 px-5 rounded-xl transition text-sm"
+          className="bg-[#c8362b] hover:bg-[#a82a22] disabled:bg-[#e8dcc8] disabled:text-[#8b6f4e] text-white font-bold py-2 px-5 rounded-xl transition text-sm"
         >
           {saving ? "Saving…" : "Save Estimates"}
         </button>
       </div>
-      {message && <p className="text-xs text-[#475569]">{message}</p>}
+      {message && <p className="text-xs text-[#6b5544]">{message}</p>}
 
       {saving && <CenterLoader title="Saving estimates…" />}
       <SheetContextModal notice={notice} onAcknowledge={acknowledge} onCarryOver={handleCarryOver} itemLabel="estimates" tabName="Estimates" />
@@ -2111,12 +2111,12 @@ function StocksTab() {
   return (
     <section className="space-y-3 max-w-md">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 bg-white border border-[#e2e8f0] rounded-xl p-1">
+        <div className="flex gap-1 bg-white border border-[#e8dcc8] rounded-xl p-1">
           {(["Production", "Freezer"] as const).map((s) => (
             <button
               key={s}
               onClick={() => setSection(s)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold ${section === s ? "bg-[#2a3a8f] text-white" : "text-[#475569]"}`}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold ${section === s ? "bg-[#c8362b] text-white" : "text-[#6b5544]"}`}
             >
               {s}
             </button>
@@ -2126,27 +2126,27 @@ function StocksTab() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search products…"
-          className="flex-1 min-w-[140px] bg-white border border-[#e2e8f0] rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-[#2a3a8f]"
+          className="flex-1 min-w-[140px] bg-white border border-[#e8dcc8] rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-[#c8362b]"
         />
-        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#475569] shrink-0">
+        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#6b5544] shrink-0">
           <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
           Show all
         </label>
       </div>
 
-      {query.isLoading && <p className="text-sm text-[#64748b]">Loading…</p>}
+      {query.isLoading && <p className="text-sm text-[#8b6f4e]">Loading…</p>}
       {query.isError && <p className="text-sm text-red-700">Failed to load: {(query.error as Error).message}</p>}
 
-      <div className="bg-white rounded-2xl border border-[#e2e8f0] divide-y divide-[#e2e8f0] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#e8dcc8] divide-y divide-[#e8dcc8] shadow-sm overflow-hidden">
         {filtered.length === 0 && !query.isLoading && (
-          <div className="p-6 text-center text-sm text-[#64748b]">
+          <div className="p-6 text-center text-sm text-[#8b6f4e]">
             {anyHasValue ? 'No products match. Toggle "Show all" to see everything.' : "No products yet — add quantities below and save."}
           </div>
         )}
         {filtered.map((p) => (
-          <div key={p.id} className="px-3 py-2 flex items-center gap-2 hover:bg-[#f1f5f9]">
-            <div className="font-semibold text-sm truncate text-[#0f172a]">{p.name}</div>
-            <div className="flex-1 border-b border-dotted border-[#cbd5e1] min-w-[12px]" />
+          <div key={p.id} className="px-3 py-2 flex items-center gap-2 hover:bg-[#fdf8f1]">
+            <div className="font-semibold text-sm truncate text-[#2a1810]">{p.name}</div>
+            <div className="flex-1 border-b border-dotted border-[#e2d4be] min-w-[12px]" />
             <input
               type="number"
               inputMode="numeric"
@@ -2156,25 +2156,25 @@ function StocksTab() {
               onChange={(e) =>
                 setEdits((s) => ({ ...s, [p.id]: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)) }))
               }
-              className="w-20 h-8 text-center font-bold border border-[#e2e8f0] rounded-lg bg-[#f1f5f9] focus:outline-none focus:border-[#2a3a8f] shrink-0"
+              className="w-20 h-8 text-center font-bold border border-[#e8dcc8] rounded-lg bg-[#fdf8f1] focus:outline-none focus:border-[#c8362b] shrink-0"
             />
           </div>
         ))}
       </div>
 
-      <div className="flex items-center gap-3 sticky bottom-0 bg-[#f1f5f9] py-2">
-        <div className="text-xs text-[#64748b] flex-1">
+      <div className="flex items-center gap-3 sticky bottom-0 bg-[#fdf8f1] py-2">
+        <div className="text-xs text-[#8b6f4e] flex-1">
           {changedCount > 0 ? `${changedCount} change${changedCount === 1 ? "" : "s"} pending` : "No changes"}
         </div>
         <button
           onClick={handleSave}
           disabled={saving || changedCount === 0}
-          className="bg-[#2a3a8f] hover:bg-[#1d2a6e] disabled:bg-[#e2e8f0] disabled:text-[#64748b] text-white font-bold py-2 px-5 rounded-xl transition text-sm"
+          className="bg-[#c8362b] hover:bg-[#a82a22] disabled:bg-[#e8dcc8] disabled:text-[#8b6f4e] text-white font-bold py-2 px-5 rounded-xl transition text-sm"
         >
           {saving ? "Saving…" : "Save Stock"}
         </button>
       </div>
-      {message && <p className="text-xs text-[#475569]">{message}</p>}
+      {message && <p className="text-xs text-[#6b5544]">{message}</p>}
 
       {saving && <CenterLoader title="Saving stock…" />}
       <SheetContextModal notice={notice} onAcknowledge={acknowledge} onCarryOver={handleCarryOver} itemLabel="stock counts" tabName="Stocks" />
@@ -2302,7 +2302,7 @@ function DriversTab() {
   return (
     <section className="space-y-3 max-w-md">
       {query.data?.sheetLabel && (
-        <p className="text-xs text-[#64748b]">
+        <p className="text-xs text-[#8b6f4e]">
           Reading and writing the <span className="font-semibold">{query.data.sheetLabel}</span> sheet — the same one used for order submission.
         </p>
       )}
@@ -2312,12 +2312,12 @@ function DriversTab() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search customers…"
-          className="flex-1 min-w-[140px] bg-white border border-[#e2e8f0] rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-[#2a3a8f]"
+          className="flex-1 min-w-[140px] bg-white border border-[#e8dcc8] rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-[#c8362b]"
         />
         <select
           value={driverFilter}
           onChange={(e) => setDriverFilter(e.target.value)}
-          className="bg-white border border-[#e2e8f0] rounded-xl px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-[#2a3a8f]"
+          className="bg-white border border-[#e8dcc8] rounded-xl px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-[#c8362b]"
         >
           <option value="__all__">All drivers</option>
           <option value="__unassigned__">Unassigned</option>
@@ -2327,12 +2327,12 @@ function DriversTab() {
         </select>
       </div>
 
-      {query.isLoading && <p className="text-sm text-[#64748b]">Loading…</p>}
+      {query.isLoading && <p className="text-sm text-[#8b6f4e]">Loading…</p>}
       {query.isError && <p className="text-sm text-red-700">Failed to load: {(query.error as Error).message}</p>}
 
-      <div className="bg-white rounded-2xl border border-[#e2e8f0] divide-y divide-[#e2e8f0] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#e8dcc8] divide-y divide-[#e8dcc8] shadow-sm overflow-hidden">
         {filtered.length === 0 && !query.isLoading && (
-          <div className="p-6 text-center text-sm text-[#64748b]">No customers match your search.</div>
+          <div className="p-6 text-center text-sm text-[#8b6f4e]">No customers match your search.</div>
         )}
         {filtered.map((c) => {
           const current = valueFor(c.name, c.driver);
@@ -2343,13 +2343,13 @@ function DriversTab() {
             ? [current, ...driverOptions]
             : driverOptions;
           return (
-            <div key={c.name} className="px-3 py-2 flex items-center gap-2 hover:bg-[#f1f5f9]">
-              <div className="font-semibold text-sm truncate text-[#0f172a]">{c.name}</div>
-              <div className="flex-1 border-b border-dotted border-[#cbd5e1] min-w-[12px]" />
+            <div key={c.name} className="px-3 py-2 flex items-center gap-2 hover:bg-[#fdf8f1]">
+              <div className="font-semibold text-sm truncate text-[#2a1810]">{c.name}</div>
+              <div className="flex-1 border-b border-dotted border-[#e2d4be] min-w-[12px]" />
               <select
                 value={current}
                 onChange={(e) => setEdits((s) => ({ ...s, [c.name]: e.target.value }))}
-                className="w-36 h-8 px-2 text-xs font-semibold border border-[#e2e8f0] rounded-lg bg-[#f1f5f9] focus:outline-none focus:border-[#2a3a8f] shrink-0"
+                className="w-36 h-8 px-2 text-xs font-semibold border border-[#e8dcc8] rounded-lg bg-[#fdf8f1] focus:outline-none focus:border-[#c8362b] shrink-0"
               >
                 <option value="">Unassigned</option>
                 {options.map((d) => (
@@ -2361,8 +2361,8 @@ function DriversTab() {
         })}
       </div>
 
-      <div className="flex items-center gap-3 sticky bottom-0 bg-[#f1f5f9] py-2">
-        <div className="text-xs text-[#64748b] flex-1">
+      <div className="flex items-center gap-3 sticky bottom-0 bg-[#fdf8f1] py-2">
+        <div className="text-xs text-[#8b6f4e] flex-1">
           {saveProgress
             ? `Saving ${saveProgress.done}/${saveProgress.total}…`
             : changedCount > 0
@@ -2372,12 +2372,12 @@ function DriversTab() {
         <button
           onClick={handleSave}
           disabled={saving || changedCount === 0}
-          className="bg-[#2a3a8f] hover:bg-[#1d2a6e] disabled:bg-[#e2e8f0] disabled:text-[#64748b] text-white font-bold py-2 px-5 rounded-xl transition text-sm"
+          className="bg-[#c8362b] hover:bg-[#a82a22] disabled:bg-[#e8dcc8] disabled:text-[#8b6f4e] text-white font-bold py-2 px-5 rounded-xl transition text-sm"
         >
           {saving ? "Saving…" : "Save Drivers"}
         </button>
       </div>
-      {message && <p className="text-xs text-[#475569]">{message}</p>}
+      {message && <p className="text-xs text-[#6b5544]">{message}</p>}
 
       {saving && (
         <CenterLoader
@@ -2395,7 +2395,7 @@ function SyncingOverlay() {
     <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-6">
       <div className="bg-white rounded-3xl shadow-xl px-8 py-7 flex flex-col items-center gap-4 max-w-xs w-full text-center">
         <svg
-          className="animate-spin w-9 h-9 text-[#2a3a8f]"
+          className="animate-spin w-9 h-9 text-[#c8362b]"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
@@ -2404,8 +2404,8 @@ function SyncingOverlay() {
           <path className="opacity-90" fill="currentColor" d="M12 2a10 10 0 0 1 10 10h-4a6 6 0 0 0-6-6V2z" />
         </svg>
         <div>
-          <p className="font-bold text-[#0f172a]">Syncing with sheet…</p>
-          <p className="text-xs text-[#64748b] mt-1">Pulling the latest customers and products.</p>
+          <p className="font-bold text-[#2a1810]">Syncing with sheet…</p>
+          <p className="text-xs text-[#8b6f4e] mt-1">Pulling the latest customers and products.</p>
         </div>
       </div>
     </div>
@@ -2414,7 +2414,7 @@ function SyncingOverlay() {
 
 function ChartCard({ title, children }: { title: string; children: React.ReactElement }) {
   return (
-    <div className="bg-white rounded-2xl border border-[#e2e8f0] p-4 shadow-sm">
+    <div className="bg-white rounded-2xl border border-[#e8dcc8] p-4 shadow-sm">
       <h3 className="font-semibold text-sm mb-2">{title}</h3>
       {children}
     </div>
@@ -2488,13 +2488,13 @@ function ProductPicker({
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           placeholder={`Search all ${products.length} products (freezer + production)…`}
-          className="w-full bg-white border border-[#e2e8f0] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#2a3a8f]"
+          className="w-full bg-white border border-[#e8dcc8] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#c8362b]"
         />
         {search && (
           <button
             type="button"
             onClick={() => onSearch("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748b] hover:text-[#0f172a] font-bold"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b6f4e] hover:text-[#2a1810] font-bold"
           >
             ×
           </button>
@@ -2513,8 +2513,8 @@ function ProductPicker({
               onClick={() => onCategory(c)}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
                 activeChip
-                  ? "bg-[#2a3a8f] text-white"
-                  : "bg-white border border-[#e2e8f0] text-[#475569] hover:bg-[#f1f5f9]"
+                  ? "bg-[#c8362b] text-white"
+                  : "bg-white border border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1]"
               }`}
             >
               {c === "FREEZER" ? "🧊 " : c === "PRODUCTION" ? "🏭 " : ""}
@@ -2524,9 +2524,9 @@ function ProductPicker({
         })}
       </div>
 
-      <div className="border border-[#e2e8f0] rounded-xl bg-white max-h-72 overflow-y-auto">
+      <div className="border border-[#e8dcc8] rounded-xl bg-white max-h-72 overflow-y-auto">
         {filtered.length === 0 && (
-          <div className="p-4 text-center text-xs text-[#64748b]">{emptyText}</div>
+          <div className="p-4 text-center text-xs text-[#8b6f4e]">{emptyText}</div>
         )}
         {PRODUCT_CATEGORY_ORDER.map((cat) => {
           const list = filtered.filter((p) => productCategoryKey(p.category) === cat);
@@ -2534,35 +2534,35 @@ function ProductPicker({
           const allSelected = list.every((p) => selectedSet.has(p.id));
           return (
             <div key={cat}>
-              <div className="sticky top-0 z-10 px-2.5 py-1 bg-[#f1f5f9] border-y border-[#e2e8f0] flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              <div className="sticky top-0 z-10 px-2.5 py-1 bg-[#fdf8f1] border-y border-[#e8dcc8] flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8b6f4e]">
                   {cat === "OTHER" ? "Other / Uncategorised" : cat} · {list.length}
                 </span>
                 {onSelectMany && (
                   <button
                     type="button"
                     onClick={() => onSelectMany(list.map((p) => p.id), !allSelected)}
-                    className="text-[10px] font-bold text-[#dc2626] hover:underline"
+                    className="text-[10px] font-bold text-[#c8362b] hover:underline"
                   >
                     {allSelected ? "Clear this category" : "Select all in this category"}
                   </button>
                 )}
               </div>
-              <div className="divide-y divide-[#f1f5f9]">
+              <div className="divide-y divide-[#f0e7d8]">
                 {list.map((p) => {
                   const on = selectedSet.has(p.id);
                   return (
                     <label
                       key={p.id}
                       className={`flex items-center gap-2 px-2.5 py-1.5 cursor-pointer text-xs ${
-                        on ? "bg-[#2a3a8f]/[0.06]" : "hover:bg-[#f1f5f9]/70"
+                        on ? "bg-[#c8362b]/[0.06]" : "hover:bg-[#fdf8f1]/70"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={on}
                         onChange={() => onToggle(p.id)}
-                        className="accent-[#2a3a8f] w-3.5 h-3.5"
+                        className="accent-[#c8362b] w-3.5 h-3.5"
                       />
                       <span className="truncate font-medium">{p.name}</span>
                     </label>
@@ -2640,13 +2640,13 @@ function NewCustomerPanel({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl border border-[#e2e8f0] shadow-xl w-full max-w-2xl my-4"
+        className="bg-white rounded-2xl border border-[#e8dcc8] shadow-xl w-full max-w-2xl my-4"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between p-4 border-b border-[#e2e8f0]">
+        <div className="flex items-center justify-between p-4 border-b border-[#e8dcc8]">
           <div>
-            <h3 className="text-base font-bold text-[#0f172a]">➕ New Customer</h3>
-            <p className="text-[11px] text-[#64748b]">
+            <h3 className="text-base font-bold text-[#2a1810]">➕ New Customer</h3>
+            <p className="text-[11px] text-[#8b6f4e]">
               Adds the customer (and any regular products you tick) to the active Google Sheet so you can
               type their order straight away.
             </p>
@@ -2654,7 +2654,7 @@ function NewCustomerPanel({
           <button
             type="button"
             onClick={onClose}
-            className="text-2xl leading-none text-[#64748b] hover:text-[#0f172a] px-2"
+            className="text-2xl leading-none text-[#8b6f4e] hover:text-[#2a1810] px-2"
             title="Close"
           >
             ×
@@ -2664,7 +2664,7 @@ function NewCustomerPanel({
         <div className="p-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#8b6f4e]">
                 Customer Name *
               </span>
               <input
@@ -2672,11 +2672,11 @@ function NewCustomerPanel({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Sunrise Bakery"
                 autoFocus
-                className="mt-1 w-full bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#2a3a8f]"
+                className="mt-1 w-full bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#c8362b]"
               />
             </label>
             <label className="block">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#8b6f4e]">
                 Driver
               </span>
               <input
@@ -2684,7 +2684,7 @@ function NewCustomerPanel({
                 onChange={(e) => setDriver(e.target.value)}
                 list="manual-new-customer-drivers"
                 placeholder="Collection"
-                className="mt-1 w-full bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#2a3a8f]"
+                className="mt-1 w-full bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#c8362b]"
               />
               <datalist id="manual-new-customer-drivers">
                 {driverOptions.map((d) => (
@@ -2695,14 +2695,14 @@ function NewCustomerPanel({
           </div>
 
           <div className="flex items-center justify-between pt-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8b6f4e]">
               Regular Products (optional) · {selected.length} selected
             </span>
             {selected.length > 0 && (
               <button
                 type="button"
                 onClick={() => setSelected([])}
-                className="text-[11px] font-semibold text-[#dc2626] hover:underline"
+                className="text-[11px] font-semibold text-[#c8362b] hover:underline"
               >
                 Clear selection
               </button>
@@ -2723,7 +2723,7 @@ function NewCustomerPanel({
             }
           />
 
-          <p className="text-[11px] text-[#64748b] bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl p-2.5">
+          <p className="text-[11px] text-[#8b6f4e] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl p-2.5">
             Tip: tick at least one product — that is what creates the customer's rows on the Google Sheet.
             The more you tick now, the fewer you will need to add later; anything else can still be entered
             from <strong>All Products</strong> when you take their order.
@@ -2736,11 +2736,11 @@ function NewCustomerPanel({
           )}
         </div>
 
-        <div className="p-4 border-t border-[#e2e8f0] flex items-center justify-end gap-2 bg-[#f1f5f9] rounded-b-2xl">
+        <div className="p-4 border-t border-[#e8dcc8] flex items-center justify-end gap-2 bg-[#fdf8f1] rounded-b-2xl">
           <button
             type="button"
             onClick={onClose}
-            className="text-xs font-semibold px-3 py-2 rounded-xl border border-[#e2e8f0] bg-white hover:bg-[#f1f5f9]"
+            className="text-xs font-semibold px-3 py-2 rounded-xl border border-[#e8dcc8] bg-white hover:bg-[#fdf8f1]"
           >
             Cancel
           </button>
@@ -2748,7 +2748,7 @@ function NewCustomerPanel({
             type="button"
             onClick={() => void handleCreate()}
             disabled={saving || !name.trim() || selected.length === 0}
-            className="text-xs font-bold px-4 py-2 rounded-xl bg-[#2a3a8f] hover:bg-[#1d2a6e] text-white transition disabled:bg-[#e2e8f0] disabled:text-[#64748b]"
+            className="text-xs font-bold px-4 py-2 rounded-xl bg-[#c8362b] hover:bg-[#a82a22] text-white transition disabled:bg-[#e8dcc8] disabled:text-[#8b6f4e]"
           >
             {saving ? "Creating…" : `Create Customer${selected.length ? ` + ${selected.length} products` : ""}`}
           </button>
@@ -2798,7 +2798,7 @@ function LinkedOrdersTab({
   if (liveQuery.isLoading) {
     return (
       <section className="space-y-4">
-        <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 text-center text-sm text-[#64748b]">
+        <div className="bg-white rounded-2xl border border-[#e8dcc8] p-6 text-center text-sm text-[#8b6f4e]">
           Loading linked orders…
         </div>
       </section>
@@ -2807,20 +2807,20 @@ function LinkedOrdersTab({
 
   return (
     <section className="space-y-4">
-      <div className="bg-white rounded-2xl border border-[#e2e8f0] p-4 shadow-sm space-y-1.5">
+      <div className="bg-white rounded-2xl border border-[#e8dcc8] p-4 shadow-sm space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-bold text-[#0f172a]">🔗 Linked Orders — came in from the customer links</h2>
-            <p className="text-xs text-[#64748b] mt-0.5">
+            <h2 className="font-bold text-[#2a1810]">🔗 Linked Orders — came in from the customer links</h2>
+            <p className="text-xs text-[#8b6f4e] mt-0.5">
               These customers submitted their own order today, so they are hidden from ⚡ Manual Orders
               (toggle there if you ever need to edit one).
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#0f172a] text-white">
+            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#2a1810] text-white">
               {linkedCustomers.length} customer{linkedCustomers.length === 1 ? "" : "s"}
             </span>
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#2a3a8f]/10 text-[#2a3a8f]">
+            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#c8362b]/10 text-[#c8362b]">
               {fmtQty(totalQty)} items total
             </span>
             <button
@@ -2829,7 +2829,7 @@ function LinkedOrdersTab({
                 void liveQuery.refetch()
               }
               disabled={liveQuery.isFetching}
-              className="text-xs font-bold px-3 py-1.5 rounded-xl border border-[#e2e8f0] hover:bg-[#f1f5f9] transition"
+              className="text-xs font-bold px-3 py-1.5 rounded-xl border border-[#e8dcc8] hover:bg-[#fdf8f1] transition"
             >
               {liveQuery.isFetching ? "Refreshing…" : "↻ Refresh"}
             </button>
@@ -2838,9 +2838,9 @@ function LinkedOrdersTab({
       </div>
 
       {linkedCustomers.length === 0 && waitingForSheet.length === 0 && (
-        <div className="bg-white rounded-2xl border border-[#e2e8f0] p-8 text-center">
-          <p className="text-sm font-semibold text-[#0f172a]">No linked orders yet today</p>
-          <p className="text-xs text-[#64748b] mt-1">
+        <div className="bg-white rounded-2xl border border-[#e8dcc8] p-8 text-center">
+          <p className="text-sm font-semibold text-[#2a1810]">No linked orders yet today</p>
+          <p className="text-xs text-[#8b6f4e] mt-1">
             As soon as a customer submits from their own order link, they appear here and disappear
             from Manual Orders.
           </p>
@@ -2855,16 +2855,16 @@ function LinkedOrdersTab({
             .filter((r) => r.quantity > 0)
             .sort((a, b) => a.productName.localeCompare(b.productName));
           return (
-            <div key={c.slug} className="bg-white rounded-2xl border border-[#e2e8f0] shadow-sm p-4 space-y-2.5">
+            <div key={c.slug} className="bg-white rounded-2xl border border-[#e8dcc8] shadow-sm p-4 space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-[#0f172a] truncate">{c.name}</span>
+                    <span className="font-bold text-[#2a1810] truncate">{c.name}</span>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${tag.className}`}>
                       {tag.label}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#64748b] mt-0.5">
+                  <div className="text-[11px] text-[#8b6f4e] mt-0.5">
                     🚚 {c.driver}
                     {latest?.at
                       ? ` · submitted ${new Date(latest.at).toLocaleTimeString(undefined, {
@@ -2874,24 +2874,24 @@ function LinkedOrdersTab({
                       : ""}
                   </div>
                 </div>
-                <span className="text-sm font-black text-[#2a3a8f] whitespace-nowrap">
+                <span className="text-sm font-black text-[#c8362b] whitespace-nowrap">
                   {fmtQty(c.totalQuantity)} items
                 </span>
               </div>
 
               {positiveRows.length > 0 && (
-                <div className="bg-[#f1f5f9] rounded-xl border border-[#e2e8f0] divide-y divide-[#f1f5f9] max-h-56 overflow-y-auto">
+                <div className="bg-[#fdf8f1] rounded-xl border border-[#e8dcc8] divide-y divide-[#f0e7d8] max-h-56 overflow-y-auto">
                   {positiveRows.map((r) => (
                     <div key={r.sheetRow} className="px-2.5 py-1.5 flex items-center justify-between gap-2">
                       <span className="text-xs font-medium truncate">{r.productName}</span>
-                      <span className="text-xs font-bold text-[#0f172a]">{fmtQty(r.quantity)}</span>
+                      <span className="text-xs font-bold text-[#2a1810]">{fmtQty(r.quantity)}</span>
                     </div>
                   ))}
                 </div>
               )}
 
               {c.comment && (
-                <p className="text-[11px] text-[#475569] bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl px-2.5 py-1.5">
+                <p className="text-[11px] text-[#6b5544] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2.5 py-1.5">
                   💬 {c.comment}
                 </p>
               )}
@@ -2900,7 +2900,7 @@ function LinkedOrdersTab({
                 <button
                   type="button"
                   onClick={() => onEditInManual(c.slug)}
-                  className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#2a3a8f]/10 text-[#2a3a8f] hover:bg-[#2a3a8f] hover:text-white transition"
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#c8362b]/10 text-[#c8362b] hover:bg-[#c8362b] hover:text-white transition"
                   title="Show this customer in Manual Orders (even while linked ones are hidden)"
                 >
                   ⚡ Edit in Manual
@@ -3358,7 +3358,7 @@ function ProductionListsTab() {
   if (liveQuery.isLoading || listsQ.isLoading) {
     return (
       <section className="space-y-4">
-        <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 text-center text-sm text-[#64748b]">
+        <div className="bg-white rounded-2xl border border-[#e8dcc8] p-6 text-center text-sm text-[#8b6f4e]">
           Loading production lists…
         </div>
       </section>
@@ -3417,7 +3417,7 @@ function ProductionListsTab() {
       {label}
       <span
         onMouseDown={(e) => startColResize(colIdx, e)}
-        className="print:hidden absolute right-0 top-0 h-full w-2 cursor-col-resize bg-transparent hover:bg-[#2a3a8f]/50"
+        className="print:hidden absolute right-0 top-0 h-full w-2 cursor-col-resize bg-transparent hover:bg-[#c8362b]/50"
         title="Drag to resize this column"
       />
     </th>
@@ -3546,7 +3546,7 @@ function ProductionListsTab() {
               type="button"
               onClick={() => void resetPrintSnapshot()}
               disabled={savingSnapshot}
-              className="text-xs font-bold px-3 py-1.5 rounded-xl border border-[#e2e8f0] text-[#475569] hover:bg-[#f1f5f9] transition"
+              className="text-xs font-bold px-3 py-1.5 rounded-xl border border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1] transition"
               title="Make QUANTITY show the full totals again (as if you never printed today)"
             >
               ↺ Reset print
@@ -3555,7 +3555,7 @@ function ProductionListsTab() {
               type="button"
               onClick={() => setShowLayout((v) => !v)}
               className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
-                showLayout ? "bg-[#0f172a] text-white border-[#0f172a]" : "border-[#e2e8f0] text-[#475569] hover:bg-[#f1f5f9]"
+                showLayout ? "bg-[#2a1810] text-white border-[#2a1810]" : "border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1]"
               }`}
             >
               ⚙ Layout
@@ -3570,20 +3570,20 @@ function ProductionListsTab() {
               onClick={() => updateLayout({ showSubtotal: !layout.showSubtotal })}
               className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                 layout.showSubtotal
-                  ? "bg-[#0f172a] text-white border-[#0f172a]"
-                  : "bg-white border-[#e2e8f0] text-[#475569] hover:bg-[#f1f5f9]"
+                  ? "bg-[#2a1810] text-white border-[#2a1810]"
+                  : "bg-white border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1]"
               }`}
               title="Show or hide the SUBTOTAL column (prints and screen)"
             >
               {layout.showSubtotal ? "✓ Subtotal shown" : "Subtotal hidden"}
             </button>
 
-            <div className="flex items-center gap-1 bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl px-1.5 py-1">
-              <span className="text-[11px] font-bold text-[#475569]">Font</span>
+            <div className="flex items-center gap-1 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-1.5 py-1">
+              <span className="text-[11px] font-bold text-[#6b5544]">Font</span>
               <button
                 type="button"
                 onClick={() => updateLayout({ fontSizePx: Math.max(10, layout.fontSizePx - 1) })}
-                className="w-6 h-6 rounded-lg bg-white border border-[#e2e8f0] font-bold text-xs"
+                className="w-6 h-6 rounded-lg bg-white border border-[#e8dcc8] font-bold text-xs"
               >
                 −
               </button>
@@ -3591,13 +3591,13 @@ function ProductionListsTab() {
               <button
                 type="button"
                 onClick={() => updateLayout({ fontSizePx: Math.min(26, layout.fontSizePx + 1) })}
-                className="w-6 h-6 rounded-lg bg-white border border-[#e2e8f0] font-bold text-xs"
+                className="w-6 h-6 rounded-lg bg-white border border-[#e8dcc8] font-bold text-xs"
               >
                 +
               </button>
             </div>
 
-            <label className="flex items-center gap-1 text-[11px] font-bold text-[#475569] bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl px-2 py-1">
+            <label className="flex items-center gap-1 text-[11px] font-bold text-[#6b5544] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2 py-1">
               <span title="Top & bottom print margins">↕ margins</span>
               <input
                 type="number"
@@ -3607,11 +3607,11 @@ function ProductionListsTab() {
                 onChange={(e) =>
                   updateLayout({ marginTopBottomMm: Math.max(0, Math.min(40, Number(e.target.value) || 0)) })
                 }
-                className="w-12 text-xs font-bold text-[#0f172a] bg-transparent focus:outline-none"
+                className="w-12 text-xs font-bold text-[#2a1810] bg-transparent focus:outline-none"
               />
               <span>mm</span>
             </label>
-            <label className="flex items-center gap-1 text-[11px] font-bold text-[#475569] bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl px-2 py-1">
+            <label className="flex items-center gap-1 text-[11px] font-bold text-[#6b5544] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2 py-1">
               <span title="Left & right print margins">↔ margins</span>
               <input
                 type="number"
@@ -3621,7 +3621,7 @@ function ProductionListsTab() {
                 onChange={(e) =>
                   updateLayout({ marginLeftRightMm: Math.max(0, Math.min(40, Number(e.target.value) || 0)) })
                 }
-                className="w-12 text-xs font-bold text-[#0f172a] bg-transparent focus:outline-none"
+                className="w-12 text-xs font-bold text-[#2a1810] bg-transparent focus:outline-none"
               />
               <span>mm</span>
             </label>
@@ -3632,12 +3632,12 @@ function ProductionListsTab() {
                 if (window.confirm("Reset the layout (column widths, font, margins) back to default?"))
                   updateLayout({ ...DEFAULT_PRODUCTION_LAYOUT, showSubtotal: layout.showSubtotal });
               }}
-              className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-[#e2e8f0] text-[#64748b] hover:bg-[#f1f5f9] transition"
+              className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-[#e8dcc8] text-[#8b6f4e] hover:bg-[#fdf8f1] transition"
               title="Reset column widths, font size and margins to default"
             >
               ↺ Reset layout
             </button>
-            <span className="text-[11px] text-[#64748b]">💡 drag the right edge of a column header to resize it</span>
+            <span className="text-[11px] text-[#8b6f4e]">💡 drag the right edge of a column header to resize it</span>
           </div>
         )}
       </div>
@@ -3651,12 +3651,12 @@ function ProductionListsTab() {
 
       {/* ============ TABLE ============ */}
       {rows.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#e2e8f0] p-10 text-center print:hidden">
+        <div className="bg-white rounded-2xl border border-[#e8dcc8] p-10 text-center print:hidden">
           <div className="text-3xl mb-2">{isFreezerView ? "🧊" : "🍞"}</div>
           <p className="text-sm font-bold text-slate-900">
             Nothing to {isFreezerView ? "freeze" : "bake"} for {dateLabelNice}
           </p>
-          <p className="text-xs text-[#64748b] mt-1">
+          <p className="text-xs text-[#8b6f4e] mt-1">
             As soon as a product has a subtotal on the sheet it appears here.
           </p>
         </div>
@@ -4364,7 +4364,7 @@ function KotaJoeTab() {
   if (sourceLoading) {
     return (
       <section className="space-y-4">
-        <div className="bg-white rounded-2xl border border-[#e2e8f0] p-6 text-center text-sm text-[#64748b]">
+        <div className="bg-white rounded-2xl border border-[#e8dcc8] p-6 text-center text-sm text-[#8b6f4e]">
           Loading Kota Joe orders…
         </div>
       </section>
@@ -4402,20 +4402,20 @@ function KotaJoeTab() {
       {source === "live" && <SheetOrderCheckPanel />}
 
       {/* Screen-only toolbar */}
-      <div className="bg-white rounded-2xl border border-[#e2e8f0] border-t-4 border-t-[#2a3a8f] p-3.5 shadow-sm space-y-2 print:hidden">
+      <div className="bg-white rounded-2xl border border-[#e8dcc8] p-3.5 shadow-sm space-y-2 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-bold text-sm text-[#0f172a]">🔥 Kota Joe — Combined Order</h2>
+            <h2 className="font-bold text-sm text-[#2a1810]">🔥 Kota Joe — Combined Order</h2>
             <span
               className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                source === "today" ? "bg-[#0f172a] text-white" : "bg-[#2a3a8f]/10 text-[#2a3a8f]"
+                source === "today" ? "bg-[#2a1810] text-white" : "bg-[#c8362b]/10 text-[#c8362b]"
               }`}
             >
               {source === "today"
                 ? `TODAY'S DELIVERY · ${forDate || "…"}`
                 : `LIVE SHEET · ${forDate || "…"}`}
             </span>
-            <span className="text-xs text-[#64748b]">
+            <span className="text-xs text-[#8b6f4e]">
               {stores.length} stores ·{" "}
               {view === "to_print"
                 ? `${toPrintRows.length} products with new orders`
@@ -4427,7 +4427,7 @@ function KotaJoeTab() {
               type="button"
               onClick={() => void sourceQuery.refetch()}
               disabled={sourceQuery.isFetching}
-              className="text-xs font-bold px-3 py-2 rounded-xl border border-[#e2e8f0] hover:bg-[#f1f5f9] transition"
+              className="text-xs font-bold px-3 py-2 rounded-xl border border-[#e8dcc8] hover:bg-[#fdf8f1] transition"
             >
               {sourceQuery.isFetching ? "Refreshing…" : "↻ Refresh"}
             </button>
@@ -4435,7 +4435,7 @@ function KotaJoeTab() {
               type="button"
               onClick={() => void resetKotaSnapshot()}
               disabled={savingSnapshot}
-              className="text-xs font-bold px-3 py-2 rounded-xl border border-[#e2e8f0] text-[#475569] hover:bg-[#f1f5f9] transition"
+              className="text-xs font-bold px-3 py-2 rounded-xl border border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1] transition"
               title="Show everything as new again (as if you never printed)"
             >
               ↺ Reset Print
@@ -4444,7 +4444,7 @@ function KotaJoeTab() {
               type="button"
               onClick={() => void handlePrint()}
               disabled={displayRows.length === 0}
-              className="text-xs font-bold px-3.5 py-2 rounded-xl bg-[#2a3a8f] hover:bg-[#1d2a6e] text-white shadow-sm transition disabled:opacity-50"
+              className="text-xs font-bold px-3.5 py-2 rounded-xl bg-[#c8362b] hover:bg-[#a82a22] text-white shadow-sm transition disabled:opacity-50"
             >
               🖨️ Print Kota Joe List
             </button>
@@ -4452,7 +4452,7 @@ function KotaJoeTab() {
         </div>
 
         <div className="flex flex-wrap gap-2 items-center">
-          <div className="flex gap-1 bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl p-1 w-fit">
+          <div className="flex gap-1 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl p-1 w-fit">
             {([
               { id: "to_print", label: `🔴 To Print — New (${toPrintRows.length})` },
               { id: "all", label: `Show All (${allRows.length})` },
@@ -4462,7 +4462,7 @@ function KotaJoeTab() {
                 type="button"
                 onClick={() => setView(v.id)}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                  view === v.id ? "bg-[#0f172a] text-white" : "text-[#475569] hover:bg-white"
+                  view === v.id ? "bg-[#2a1810] text-white" : "text-[#6b5544] hover:bg-white"
                 }`}
               >
                 {v.label}
@@ -4470,13 +4470,13 @@ function KotaJoeTab() {
             ))}
           </div>
 
-          <div className="flex gap-1 bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl p-1 w-fit">
+          <div className="flex gap-1 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl p-1 w-fit">
             <button
               type="button"
               onClick={() => setSource("today")}
               title="Today's delivery — rebuilt from the saved orders, works even after the Google Sheet cleared this morning"
               className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                source === "today" ? "bg-[#dc2626] text-white" : "text-[#475569] hover:bg-white"
+                source === "today" ? "bg-[#c8362b] text-white" : "text-[#6b5544] hover:bg-white"
               }`}
             >
               📅 Today's Delivery{todayDate ? ` (${todayDate})` : ""}
@@ -4486,7 +4486,7 @@ function KotaJoeTab() {
               onClick={() => setSource("live")}
               title="The live Google Sheet — tomorrow's orders as they come in"
               className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                source === "live" ? "bg-[#2a3a8f] text-white" : "text-[#475569] hover:bg-white"
+                source === "live" ? "bg-[#c8362b] text-white" : "text-[#6b5544] hover:bg-white"
               }`}
             >
               🟢 Tomorrow — Live Sheet
@@ -4494,7 +4494,7 @@ function KotaJoeTab() {
           </div>
         </div>
 
-        <p className="text-[11px] text-[#64748b] bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl px-2.5 py-1.5">
+        <p className="text-[11px] text-[#8b6f4e] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2.5 py-1.5">
           Shows <strong>today's delivery</strong> by default — the Kota Joe list you print the
           morning it goes out, even after the Google Sheet has cleared for the next day. Printing
           remembers what was printed, and only <strong>new additions</strong> show under{" "}
@@ -4504,31 +4504,31 @@ function KotaJoeTab() {
       </div>
 
       {stores.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#e2e8f0] p-8 text-center print:hidden">
-          <p className="text-sm font-semibold text-[#0f172a]">
+        <div className="bg-white rounded-2xl border border-[#e8dcc8] p-8 text-center print:hidden">
+          <p className="text-sm font-semibold text-[#2a1810]">
             No Kota Joe stores found for {source === "today" ? "today's delivery" : "the live sheet"}
           </p>
-          <p className="text-xs text-[#64748b] mt-1">
+          <p className="text-xs text-[#8b6f4e] mt-1">
             Looked for customers whose name contains “Kota Joe”.
           </p>
         </div>
       ) : displayRows.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#e2e8f0] p-8 text-center print:hidden">
-          <p className="text-sm font-semibold text-[#0f172a]">
+        <div className="bg-white rounded-2xl border border-[#e8dcc8] p-8 text-center print:hidden">
+          <p className="text-sm font-semibold text-[#2a1810]">
             {view === "to_print"
               ? "Nothing new since the last print ✅"
               : "No Kota Joe orders on today’s sheet yet"}
           </p>
-          <p className="text-xs text-[#64748b] mt-1">
+          <p className="text-xs text-[#8b6f4e] mt-1">
             {view === "to_print"
               ? "New orders will appear here automatically — switch to Show All to see the full list."
               : "Quantities will appear here as soon as any Kota Joe store has items on the sheet."}
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-[#e2e8f0] shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none">
+        <div className="bg-white rounded-2xl border border-[#e8dcc8] shadow-sm overflow-hidden print:rounded-none print:border-0 print:shadow-none">
           <div className="px-4 pt-3 print:px-0 print:pt-0" style={{ borderBottom: "1px solid #434343" }}>
-            <div className="text-sm font-black text-[#0f172a]" style={{ letterSpacing: 0.3 }}>
+            <div className="text-sm font-black text-[#2a1810]" style={{ letterSpacing: 0.3 }}>
               🔥 KOTA JOE — COMBINED ORDER — {source === "today" ? "TODAY'S DELIVERY" : "TOMORROW'S DELIVERY"} (
               {forDate}) {view === "to_print" ? "— NEW SINCE LAST PRINT" : "— FULL LIST"}
             </div>
@@ -4543,7 +4543,7 @@ function KotaJoeTab() {
                       {storeShort(st.name)}
                     </th>
                   ))}
-                  <th style={{ ...thStyle, background: "#2a3a8f", color: "#fff" }}>
+                  <th style={{ ...thStyle, background: "#c8362b", color: "#fff" }}>
                     {view === "to_print" ? "NEW TOTAL" : "TOTAL"}
                   </th>
                 </tr>
@@ -4578,7 +4578,7 @@ function KotaJoeTab() {
                             color:
                               view === "to_print"
                                 ? r.deltaByStore.get(st.slug)
-                                  ? "#2a3a8f"
+                                  ? "#c8362b"
                                   : "#b9b9b9"
                                 : r.byStore.get(st.slug)
                                 ? "#000"
@@ -4618,7 +4618,7 @@ function KotaJoeTab() {
                       textAlign: "center",
                       fontSize: 15,
                       fontWeight: 900,
-                      background: "#2a3a8f",
+                      background: "#c8362b",
                       color: "#fff",
                     }}
                   >
@@ -4635,7 +4635,7 @@ function KotaJoeTab() {
             style={{ background: "#dfe8f3", borderTop: "2px solid #434343" }}
           >
             {view === "to_print" && newKotas > 0 && (
-              <div style={{ fontSize: 15, fontWeight: 700, color: "#2a3a8f" }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "#c8362b" }}>
                 🔴 NEW since last print: {fmtQty(newKotas)} kotas → take{" "}
                 {fmtQty(newCrates.cratesToTake)} more crate{newCrates.cratesToTake === 1 ? "" : "s"} (
                 {fmtQty(newCrates.fullCrates)} full
@@ -4646,7 +4646,7 @@ function KotaJoeTab() {
               style={{
                 fontSize: 16,
                 fontWeight: 900,
-                color: "#0f172a",
+                color: "#2a1810",
                 textTransform: "uppercase",
                 letterSpacing: 0.5,
               }}
@@ -4655,7 +4655,7 @@ function KotaJoeTab() {
             </div>
             {totalKotas > 0 ? (
               <>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#2a3a8f" }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: "#c8362b" }}>
                   TOTAL {fmtQty(totalKotas)} kotas → take {fmtQty(totalCrates.cratesToTake)} crate
                   {totalCrates.cratesToTake === 1 ? "" : "s"}
                 </div>
@@ -5072,19 +5072,19 @@ function ManualOrdersTab({
   return (
     <section className="space-y-4">
       {/* Top status bar */}
-      <div className="bg-white rounded-2xl border border-[#e2e8f0] p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-[#e8dcc8] p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#2a3a8f]/10 text-[#2a3a8f]">
+            <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#c8362b]/10 text-[#c8362b]">
               Active Sheet: {liveQuery.data?.sheetLabel ?? "…"}
             </span>
             {liveQuery.data?.forDate && (
-              <span className="text-xs font-semibold text-[#475569]">
+              <span className="text-xs font-semibold text-[#6b5544]">
                 Delivery Date: <strong>{liveQuery.data.forDate}</strong>
               </span>
             )}
           </div>
-          <p className="text-xs text-[#64748b] mt-1">
+          <p className="text-xs text-[#8b6f4e] mt-1">
             Reads live quantities directly from Column C of the active Google Sheet — including orders typed straight into the sheet.
           </p>
         </div>
@@ -5092,7 +5092,7 @@ function ManualOrdersTab({
           <button
             onClick={() => void qc.invalidateQueries({ queryKey: ["live-sheet-orders"] })}
             disabled={liveQuery.isFetching}
-            className="text-xs font-bold px-3 py-2 rounded-xl border border-[#0f172a] hover:bg-[#0f172a] hover:text-white transition disabled:opacity-50"
+            className="text-xs font-bold px-3 py-2 rounded-xl border border-[#2a1810] hover:bg-[#2a1810] hover:text-white transition disabled:opacity-50"
           >
             {liveQuery.isFetching ? "Reading Sheet…" : "↻ Refresh from Sheet"}
           </button>
@@ -5100,7 +5100,7 @@ function ManualOrdersTab({
       </div>
 
       {liveQuery.isLoading && (
-        <div className="bg-white rounded-2xl border border-[#e2e8f0] p-8 text-center text-sm text-[#64748b]">
+        <div className="bg-white rounded-2xl border border-[#e8dcc8] p-8 text-center text-sm text-[#8b6f4e]">
           Reading live customer orders from the Google Sheet…
         </div>
       )}
@@ -5114,19 +5114,19 @@ function ManualOrdersTab({
       {!liveQuery.isLoading && !liveQuery.isError && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* LEFT PANEL: Customer Search & Picker */}
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-[#e2e8f0] shadow-sm overflow-hidden flex flex-col">
-            <div className="p-3.5 border-b border-[#e2e8f0] space-y-2.5 bg-[#f1f5f9]/60">
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-[#e8dcc8] shadow-sm overflow-hidden flex flex-col">
+            <div className="p-3.5 border-b border-[#e8dcc8] space-y-2.5 bg-[#fdf8f1]/60">
               <div className="relative">
                 <input
                   value={customerSearch}
                   onChange={(e) => setCustomerSearch(e.target.value)}
                   placeholder="Search customer or driver…"
-                  className="w-full bg-white border border-[#e2e8f0] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#2a3a8f]"
+                  className="w-full bg-white border border-[#e8dcc8] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#c8362b]"
                 />
                 {customerSearch && (
                   <button
                     onClick={() => setCustomerSearch("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748b] hover:text-[#0f172a] font-bold"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b6f4e] hover:text-[#2a1810] font-bold"
                   >
                     ×
                   </button>
@@ -5145,8 +5145,8 @@ function ManualOrdersTab({
                     onClick={() => setStatusFilter(f.id)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
                       statusFilter === f.id
-                        ? "bg-[#2a3a8f] text-white"
-                        : "bg-white border border-[#e2e8f0] text-[#475569] hover:bg-[#f1f5f9]"
+                        ? "bg-[#c8362b] text-white"
+                        : "bg-white border border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1]"
                     }`}
                   >
                     {f.label}
@@ -5160,8 +5160,8 @@ function ManualOrdersTab({
                   onClick={() => setHideLinked((v) => !v)}
                   className={`w-full text-left text-[11px] font-bold px-2.5 py-1.5 rounded-xl border transition ${
                     hideLinked
-                      ? "bg-[#0f172a] text-white border-[#0f172a]"
-                      : "bg-white border-[#0f172a] text-[#0f172a] hover:bg-[#f1f5f9]"
+                      ? "bg-[#2a1810] text-white border-[#2a1810]"
+                      : "bg-white border-[#2a1810] text-[#2a1810] hover:bg-[#fdf8f1]"
                   }`}
                   title="Customers whose order already came in from their own link are hidden here and shown on the Linked Orders tab"
                 >
@@ -5175,7 +5175,7 @@ function ManualOrdersTab({
                 <select
                   value={driverFilter}
                   onChange={(e) => setDriverFilter(e.target.value)}
-                  className="flex-1 min-w-0 bg-white border border-[#e2e8f0] rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-[#2a3a8f]"
+                  className="flex-1 min-w-0 bg-white border border-[#e8dcc8] rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-[#c8362b]"
                 >
                   <option value="__all__">All drivers</option>
                   {driverOptions.map((d) => (
@@ -5187,7 +5187,7 @@ function ManualOrdersTab({
                 <button
                   type="button"
                   onClick={() => setShowNewCustomer(true)}
-                  className="shrink-0 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[#0f172a] text-white hover:bg-black transition"
+                  className="shrink-0 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[#2a1810] text-white hover:bg-black transition"
                   title="Add a brand-new customer to the active sheet"
                 >
                   ➕ New Customer
@@ -5195,9 +5195,9 @@ function ManualOrdersTab({
               </div>
             </div>
 
-            <div className="divide-y divide-[#e2e8f0] max-h-[640px] overflow-y-auto">
+            <div className="divide-y divide-[#e8dcc8] max-h-[640px] overflow-y-auto">
               {filteredCustomers.length === 0 && (
-                <div className="p-6 text-center text-xs text-[#64748b]">
+                <div className="p-6 text-center text-xs text-[#8b6f4e]">
                   No customers match your search/filter.
                 </div>
               )}
@@ -5209,7 +5209,7 @@ function ManualOrdersTab({
                     key={c.slug}
                     onClick={() => onSelectSlug(c.slug)}
                     className={`p-3 flex items-center justify-between gap-2 cursor-pointer transition ${
-                      active ? "bg-[#2a3a8f]/10 border-l-4 border-l-[#2a3a8f]" : "hover:bg-[#f1f5f9]"
+                      active ? "bg-[#c8362b]/10 border-l-4 border-l-[#c8362b]" : "hover:bg-[#fdf8f1]"
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -5221,14 +5221,14 @@ function ManualOrdersTab({
                         }}
                         title={pinned ? "Unpin from Manual Regulars" : "Pin to Manual Regulars"}
                         className={`text-base leading-none ${
-                          pinned ? "text-amber-500" : "text-[#cbd5e1] hover:text-amber-400"
+                          pinned ? "text-amber-500" : "text-[#d5c5ae] hover:text-amber-400"
                         }`}
                       >
                         ★
                       </button>
                       <div className="min-w-0">
                         <div className="font-semibold text-sm truncate">{c.name}</div>
-                        <div className="text-[11px] text-[#64748b] truncate">
+                        <div className="text-[11px] text-[#8b6f4e] truncate">
                           {c.driver || "Unassigned"} · {c.rows.length} regular items
                         </div>
                       </div>
@@ -5239,7 +5239,7 @@ function ManualOrdersTab({
                           🟢 {c.totalQuantity}
                         </span>
                       ) : (
-                        <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#f1f5f9] border border-[#e2e8f0] text-[#64748b]">
+                        <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#fdf8f1] border border-[#e8dcc8] text-[#8b6f4e]">
                           0
                         </span>
                       )}
@@ -5251,19 +5251,19 @@ function ManualOrdersTab({
           </div>
 
           {/* RIGHT PANEL: Order Entry Pad */}
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-[#e2e8f0] shadow-sm overflow-hidden">
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-[#e8dcc8] shadow-sm overflow-hidden">
             {!selectedCustomer ? (
-              <div className="p-10 text-center text-sm text-[#64748b]">
+              <div className="p-10 text-center text-sm text-[#8b6f4e]">
                 Select a customer on the left to view or enter their order.
               </div>
             ) : (
-              <div className="divide-y divide-[#e2e8f0]">
+              <div className="divide-y divide-[#e8dcc8]">
                 {/* Customer Header */}
-                <div className="p-4 bg-[#f1f5f9]/70 flex flex-wrap items-center justify-between gap-3">
+                <div className="p-4 bg-[#fdf8f1]/70 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-lg font-bold text-[#0f172a]">{selectedCustomer.name}</h2>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-[#e2e8f0] text-[#475569]">
+                      <h2 className="text-lg font-bold text-[#2a1810]">{selectedCustomer.name}</h2>
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-[#e8dcc8] text-[#6b5544]">
                         🚚 {selectedCustomer.driver || "Unassigned"}
                       </span>
                       {selectedCustomer.totalQuantity > 0 ? (
@@ -5277,7 +5277,7 @@ function ManualOrdersTab({
                       )}
                     </div>
                     {selectedCustomer.comment && (
-                      <p className="text-xs text-[#475569] mt-1">
+                      <p className="text-xs text-[#6b5544] mt-1">
                         💬 Current sheet comment: <strong>{selectedCustomer.comment}</strong>
                       </p>
                     )}
@@ -5285,14 +5285,14 @@ function ManualOrdersTab({
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => onCopyLink(selectedCustomer.slug)}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#e2e8f0] bg-white hover:bg-[#f1f5f9]"
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#e8dcc8] bg-white hover:bg-[#fdf8f1]"
                     >
                       {copiedSlug === selectedCustomer.slug ? "✓ Copied!" : "📋 Copy Link"}
                     </button>
                     <Link
                       to="/order/$slug"
                       params={{ slug: selectedCustomer.slug }}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#e2e8f0] bg-white hover:bg-[#f1f5f9]"
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#e8dcc8] bg-white hover:bg-[#fdf8f1]"
                     >
                       Customer View ↗
                     </Link>
@@ -5301,12 +5301,12 @@ function ManualOrdersTab({
 
                 {/* Mode & Quick Fill Toolbar */}
                 <div className="p-3.5 flex flex-wrap items-center justify-between gap-2 bg-white">
-                  <div className="flex gap-1 bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl p-1">
+                  <div className="flex gap-1 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl p-1">
                     <button
                       type="button"
                       onClick={() => setEntryMode("set")}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                        entryMode === "set" ? "bg-[#2a3a8f] text-white" : "text-[#475569]"
+                        entryMode === "set" ? "bg-[#c8362b] text-white" : "text-[#6b5544]"
                       }`}
                     >
                       ✏️ Set / Overwrite Sheet (Col C)
@@ -5315,7 +5315,7 @@ function ManualOrdersTab({
                       type="button"
                       onClick={() => setEntryMode("addon")}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                        entryMode === "addon" ? "bg-[#2a3a8f] text-white" : "text-[#475569]"
+                        entryMode === "addon" ? "bg-[#c8362b] text-white" : "text-[#6b5544]"
                       }`}
                     >
                       ➕ Add onto Existing
@@ -5336,7 +5336,7 @@ function ManualOrdersTab({
                     <button
                       type="button"
                       onClick={handleResetToSheet}
-                      className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[#e2e8f0] hover:bg-[#f1f5f9]"
+                      className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[#e8dcc8] hover:bg-[#fdf8f1]"
                     >
                       ↺ Reset
                     </button>
@@ -5346,7 +5346,7 @@ function ManualOrdersTab({
                         setQty({});
                         setRawQtyInput({});
                       }}
-                      className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[#e2e8f0] hover:bg-[#f1f5f9]"
+                      className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[#e8dcc8] hover:bg-[#fdf8f1]"
                     >
                       Zero Inputs
                     </button>
@@ -5354,18 +5354,18 @@ function ManualOrdersTab({
                 </div>
 
                 {/* Product Search */}
-                <div className="p-3 bg-[#f1f5f9]/40">
+                <div className="p-3 bg-[#fdf8f1]/40">
                   <div className="relative">
                     <input
                       value={productSearch}
                       onChange={(e) => setProductSearch(e.target.value)}
                       placeholder="Search their regular products — or type to find ANY product (freezer + production)…"
-                      className="w-full bg-white border border-[#e2e8f0] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#2a3a8f]"
+                      className="w-full bg-white border border-[#e8dcc8] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#c8362b]"
                     />
                     {productSearch && (
                       <button
                         onClick={() => setProductSearch("")}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748b] hover:text-[#0f172a] font-bold"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b6f4e] hover:text-[#2a1810] font-bold"
                       >
                         ×
                       </button>
@@ -5374,7 +5374,7 @@ function ManualOrdersTab({
                 </div>
 
                 {/* Regular Products List */}
-                <div className="divide-y divide-[#e2e8f0] max-h-[420px] overflow-y-auto">
+                <div className="divide-y divide-[#e8dcc8] max-h-[420px] overflow-y-auto">
                   {filteredRegulars.map((r) => {
                     const k = `r:${r.sheetRow}`;
                     const val = qty[k] ?? 0;
@@ -5382,13 +5382,13 @@ function ManualOrdersTab({
                       <div
                         key={r.sheetRow}
                         className={`p-3 flex items-center justify-between gap-3 ${
-                          val > 0 ? "bg-[#2a3a8f]/[0.04]" : "hover:bg-[#f1f5f9]/60"
+                          val > 0 ? "bg-[#c8362b]/[0.04]" : "hover:bg-[#fdf8f1]/60"
                         }`}
                       >
                         <div className="min-w-0 flex-1">
                           <div className="font-semibold text-sm leading-snug">{r.productName}</div>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[11px] text-[#64748b]">Row #{r.sheetRow}</span>
+                            <span className="text-[11px] text-[#8b6f4e]">Row #{r.sheetRow}</span>
                             {r.quantity > 0 && (
                               <span className="text-[11px] font-bold text-green-700">
                                 On sheet: {r.quantity}
@@ -5406,7 +5406,7 @@ function ManualOrdersTab({
                           <button
                             type="button"
                             onClick={() => adjustLineQty(k, -1)}
-                            className="w-8 h-8 rounded-lg bg-[#f1f5f9] border border-[#e2e8f0] font-bold text-base hover:bg-[#e2e8f0]/50"
+                            className="w-8 h-8 rounded-lg bg-[#fdf8f1] border border-[#e8dcc8] font-bold text-base hover:bg-[#e8dcc8]/50"
                           >
                             −
                           </button>
@@ -5419,21 +5419,21 @@ function ManualOrdersTab({
                             onBlur={() => clearRawForKey(k)}
                             className={`w-16 h-8 text-center font-bold border rounded-lg focus:outline-none ${
                               val > 0
-                                ? "border-[#2a3a8f] bg-white text-[#2a3a8f]"
-                                : "border-[#e2e8f0] bg-[#f1f5f9] text-[#0f172a]"
+                                ? "border-[#c8362b] bg-white text-[#c8362b]"
+                                : "border-[#e8dcc8] bg-[#fdf8f1] text-[#2a1810]"
                             }`}
                           />
                           <button
                             type="button"
                             onClick={() => adjustLineQty(k, 1)}
-                            className="w-8 h-8 rounded-lg bg-[#2a3a8f] text-white font-bold text-base hover:bg-[#1d2a6e]"
+                            className="w-8 h-8 rounded-lg bg-[#c8362b] text-white font-bold text-base hover:bg-[#a82a22]"
                           >
                             +
                           </button>
                           <button
                             type="button"
                             onClick={() => adjustLineQty(k, 0.5)}
-                            className="px-2 h-8 rounded-lg bg-[#f1f5f9] border border-[#e2e8f0] text-xs font-bold text-[#475569] hover:bg-[#e2e8f0]/50"
+                            className="px-2 h-8 rounded-lg bg-[#fdf8f1] border border-[#e8dcc8] text-xs font-bold text-[#6b5544] hover:bg-[#e8dcc8]/50"
                             title="Add 0.5"
                           >
                             +0.5
@@ -5441,7 +5441,7 @@ function ManualOrdersTab({
                           <button
                             type="button"
                             onClick={() => adjustLineQty(k, 5)}
-                            className="px-2 h-8 rounded-lg bg-[#f1f5f9] border border-[#e2e8f0] text-xs font-bold text-[#475569] hover:bg-[#e2e8f0]/50"
+                            className="px-2 h-8 rounded-lg bg-[#fdf8f1] border border-[#e8dcc8] text-xs font-bold text-[#6b5544] hover:bg-[#e8dcc8]/50"
                             title="Add 5"
                           >
                             +5
@@ -5449,7 +5449,7 @@ function ManualOrdersTab({
                           <button
                             type="button"
                             onClick={() => adjustLineQty(k, 10)}
-                            className="px-2 h-8 rounded-lg bg-[#f1f5f9] border border-[#e2e8f0] text-xs font-bold text-[#475569] hover:bg-[#e2e8f0]/50"
+                            className="px-2 h-8 rounded-lg bg-[#fdf8f1] border border-[#e8dcc8] text-xs font-bold text-[#6b5544] hover:bg-[#e8dcc8]/50"
                             title="Add 10"
                           >
                             +10
@@ -5460,26 +5460,26 @@ function ManualOrdersTab({
                   })}
 
                   {/* Extra Products Section */}
-                  <div className="p-3 bg-[#f1f5f9]/40">
+                  <div className="p-3 bg-[#fdf8f1]/40">
                     {!showExtraProducts && !productSearch.trim() ? (
                       <button
                         type="button"
                         onClick={() => setShowExtraProducts(true)}
-                        className="w-full py-2 rounded-xl border border-dashed border-[#2a3a8f]/50 text-xs font-bold text-[#2a3a8f] hover:bg-[#2a3a8f]/5"
+                        className="w-full py-2 rounded-xl border border-dashed border-[#c8362b]/50 text-xs font-bold text-[#c8362b] hover:bg-[#c8362b]/5"
                       >
                         + Show All Products (Freezer + Production) — add any to this order
                       </button>
                     ) : (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-xs font-bold uppercase tracking-wider text-[#64748b]">
+                          <span className="text-xs font-bold uppercase tracking-wider text-[#8b6f4e]">
                             All Products ({extraProducts.length}) — inserts into the sheet automatically
                           </span>
                           {showExtraProducts && (
                             <button
                               type="button"
                               onClick={() => setShowExtraProducts(false)}
-                              className="text-xs font-semibold text-[#2a3a8f] hover:underline"
+                              className="text-xs font-semibold text-[#c8362b] hover:underline"
                             >
                               Hide product list
                             </button>
@@ -5507,8 +5507,8 @@ function ManualOrdersTab({
                                 onClick={() => setExtraCategory(c)}
                                 className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition ${
                                   activeChip
-                                    ? "bg-[#0f172a] text-white"
-                                    : "bg-white border border-[#e2e8f0] text-[#475569] hover:bg-[#f1f5f9]"
+                                    ? "bg-[#2a1810] text-white"
+                                    : "bg-white border border-[#e8dcc8] text-[#6b5544] hover:bg-[#fdf8f1]"
                                 }`}
                               >
                                 {label}
@@ -5517,9 +5517,9 @@ function ManualOrdersTab({
                           })}
                         </div>
 
-                        <div className="bg-white rounded-xl border border-[#e2e8f0] max-h-80 overflow-y-auto">
+                        <div className="bg-white rounded-xl border border-[#e8dcc8] max-h-80 overflow-y-auto">
                           {extraProducts.length === 0 && (
-                            <div className="p-4 text-center text-xs text-[#64748b]">
+                            <div className="p-4 text-center text-xs text-[#8b6f4e]">
                               {productsQ.isLoading
                                 ? "Loading all products…"
                                 : "No products match your search."}
@@ -5530,10 +5530,10 @@ function ManualOrdersTab({
                             if (!list.length) return null;
                             return (
                               <div key={cat}>
-                                <div className="sticky top-0 z-10 px-2.5 py-1 bg-[#f1f5f9] border-y border-[#e2e8f0] text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                                <div className="sticky top-0 z-10 px-2.5 py-1 bg-[#fdf8f1] border-y border-[#e8dcc8] text-[10px] font-bold uppercase tracking-wider text-[#8b6f4e]">
                                   {cat === "OTHER" ? "Other / Uncategorised" : cat} · {list.length}
                                 </div>
-                                <div className="divide-y divide-[#f1f5f9]">
+                                <div className="divide-y divide-[#f0e7d8]">
                                   {list.map((p) => {
                                     const k = `x:${p.id}`;
                                     const val = qty[k] ?? 0;
@@ -5541,7 +5541,7 @@ function ManualOrdersTab({
                                       <div
                                         key={p.id}
                                         className={`p-2.5 flex items-center justify-between gap-2 ${
-                                          val > 0 ? "bg-[#2a3a8f]/[0.05]" : ""
+                                          val > 0 ? "bg-[#c8362b]/[0.05]" : ""
                                         }`}
                                       >
                                         <span className="text-xs font-medium truncate">{p.name}</span>
@@ -5549,7 +5549,7 @@ function ManualOrdersTab({
                                           <button
                                             type="button"
                                             onClick={() => adjustLineQty(k, -1)}
-                                            className="w-7 h-7 rounded-lg bg-[#f1f5f9] border border-[#e2e8f0] font-bold text-sm"
+                                            className="w-7 h-7 rounded-lg bg-[#fdf8f1] border border-[#e8dcc8] font-bold text-sm"
                                           >
                                             −
                                           </button>
@@ -5562,21 +5562,21 @@ function ManualOrdersTab({
                                             onBlur={() => clearRawForKey(k)}
                                             className={`w-14 h-7 text-center text-xs font-bold border rounded-lg ${
                                               val > 0
-                                                ? "border-[#2a3a8f] bg-white text-[#2a3a8f]"
-                                                : "border-[#e2e8f0] bg-[#f1f5f9]"
+                                                ? "border-[#c8362b] bg-white text-[#c8362b]"
+                                                : "border-[#e8dcc8] bg-[#fdf8f1]"
                                             }`}
                                           />
                                           <button
                                             type="button"
                                             onClick={() => adjustLineQty(k, 1)}
-                                            className="w-7 h-7 rounded-lg bg-[#2a3a8f] text-white font-bold text-sm"
+                                            className="w-7 h-7 rounded-lg bg-[#c8362b] text-white font-bold text-sm"
                                           >
                                             +
                                           </button>
                                           <button
                                             type="button"
                                             onClick={() => adjustLineQty(k, 0.5)}
-                                            className="px-1.5 h-7 rounded-lg bg-[#f1f5f9] border border-[#e2e8f0] text-[10px] font-bold text-[#475569]"
+                                            className="px-1.5 h-7 rounded-lg bg-[#fdf8f1] border border-[#e8dcc8] text-[10px] font-bold text-[#6b5544]"
                                           >
                                             +0.5
                                           </button>
@@ -5595,14 +5595,14 @@ function ManualOrdersTab({
                 </div>
 
                 {/* Comment & Save Bar */}
-                <div className="p-4 bg-[#f1f5f9] space-y-3">
+                <div className="p-4 bg-[#fdf8f1] space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="text"
                       value={comment}
                       onChange={(e) => setComment(e.target.value.replace(/[\r\n\t]+/g, " "))}
                       placeholder="Optional note / comment (writes to Column J on sheet)…"
-                      className="flex-1 min-w-[200px] bg-white border border-[#e2e8f0] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#2a3a8f]"
+                      className="flex-1 min-w-[200px] bg-white border border-[#e8dcc8] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#c8362b]"
                     />
                   </div>
 
@@ -5619,8 +5619,8 @@ function ManualOrdersTab({
                   )}
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs text-[#475569]">
-                      Total entered: <strong className="text-sm text-[#0f172a]">{totalToSave} items</strong> across{" "}
+                    <div className="text-xs text-[#6b5544]">
+                      Total entered: <strong className="text-sm text-[#2a1810]">{totalToSave} items</strong> across{" "}
                       <strong>{builtItems.length} products</strong>
                     </div>
 
@@ -5640,7 +5640,7 @@ function ManualOrdersTab({
                         type="button"
                         onClick={() => void saveOrder(false)}
                         disabled={saving || totalToSave <= 0}
-                        className="text-xs font-bold px-4 py-2.5 rounded-xl bg-[#2a3a8f] hover:bg-[#1d2a6e] text-white transition disabled:bg-[#e2e8f0] disabled:text-[#64748b]"
+                        className="text-xs font-bold px-4 py-2.5 rounded-xl bg-[#c8362b] hover:bg-[#a82a22] text-white transition disabled:bg-[#e8dcc8] disabled:text-[#8b6f4e]"
                       >
                         {saving
                           ? "Saving…"
@@ -5652,7 +5652,7 @@ function ManualOrdersTab({
                         type="button"
                         onClick={() => void saveOrder(true)}
                         disabled={saving || totalToSave <= 0}
-                        className="text-xs font-bold px-4 py-2.5 rounded-xl bg-[#0f172a] hover:bg-black text-white transition disabled:bg-[#e2e8f0] disabled:text-[#64748b]"
+                        className="text-xs font-bold px-4 py-2.5 rounded-xl bg-[#2a1810] hover:bg-black text-white transition disabled:bg-[#e8dcc8] disabled:text-[#8b6f4e]"
                         title="Save this customer's order and jump to the next customer with 0 on the sheet"
                       >
                         💾 Save & Next Pending →
@@ -6548,18 +6548,18 @@ function PrintSheetTab() {
       {selectedPrintDate === "__live__" && <SheetOrderCheckPanel />}
 
       {/* Screen-only toolbar */}
-      <div className="bg-white rounded-2xl border border-[#e2e8f0] border-t-4 border-t-[#2a3a8f] p-3.5 shadow-sm space-y-2.5 print:hidden">
+      <div className="bg-white rounded-2xl border border-[#e8dcc8] p-3.5 shadow-sm space-y-2.5 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-bold text-sm text-[#0f172a]">Print Sheet (A1:G38 Layout)</h2>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#2a3a8f]/10 text-[#2a3a8f]">
+              <h2 className="font-bold text-sm text-[#2a1810]">Print Sheet (A1:G38 Layout)</h2>
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#c8362b]/10 text-[#c8362b]">
                 {activeDataSource?.sheetLabel ?? liveQuery.data?.sheetLabel ?? "…"} ·{" "}
                 {selectedPrintDate === "__live__"
                   ? liveQuery.data?.forDate ?? "Tomorrow"
                   : selectedPrintDate}
               </span>
-              <span className="text-xs text-[#64748b]">
+              <span className="text-xs text-[#8b6f4e]">
                 {sheetCustomers.length} customers · {rowCount} rows · {totalSheetWidthPx}px wide
               </span>
               {printedAddedCustomers.length > 0 && (
@@ -6575,7 +6575,7 @@ function PrintSheetTab() {
               type="button"
               onClick={handlePrintAndHide}
               disabled={printLines.length === 0}
-              className="text-xs font-bold px-3.5 py-2 rounded-xl bg-[#2a3a8f] hover:bg-[#1d2a6e] text-white shadow-sm transition disabled:opacity-50"
+              className="text-xs font-bold px-3.5 py-2 rounded-xl bg-[#c8362b] hover:bg-[#a82a22] text-white shadow-sm transition disabled:opacity-50"
               title="Print this sheet and mark these customers as Printed (removing them until they add new items)"
             >
               🖨️ Print & Hide Printed ({sheetCustomers.length})
@@ -6599,7 +6599,7 @@ function PrintSheetTab() {
                 }
               }}
               disabled={isFetchingSource}
-              className="text-xs font-bold px-3 py-2 rounded-xl border border-[#0f172a] hover:bg-[#0f172a] hover:text-white transition"
+              className="text-xs font-bold px-3 py-2 rounded-xl border border-[#2a1810] hover:bg-[#2a1810] hover:text-white transition"
             >
               {isFetchingSource ? "Refreshing…" : "↻ Refresh"}
             </button>
@@ -6607,16 +6607,16 @@ function PrintSheetTab() {
         </div>
 
         {/* Delivery Date / Saved Orders Switcher (solves printing after the Google Sheet clears for the next day) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#e2e8f0] bg-[#f1f5f9]/60 rounded-xl px-2.5 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#e8dcc8] bg-[#fdf8f1]/60 rounded-xl px-2.5 py-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold text-[#0f172a]">📅 Delivery Sheet:</span>
+            <span className="text-xs font-bold text-[#2a1810]">📅 Delivery Sheet:</span>
             <button
               type="button"
               onClick={() => setSelectedPrintDate("__live__")}
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
                 selectedPrintDate === "__live__"
-                  ? "bg-[#2a3a8f] text-white shadow-sm"
-                  : "bg-white border border-[#e2e8f0] text-[#475569] hover:bg-[#e2e8f0]/40"
+                  ? "bg-[#c8362b] text-white shadow-sm"
+                  : "bg-white border border-[#e8dcc8] text-[#6b5544] hover:bg-[#e8dcc8]/40"
               }`}
             >
               🟢 Live Sheet ({liveQuery.data?.forDate ?? "Tomorrow"})
@@ -6627,8 +6627,8 @@ function PrintSheetTab() {
                 onClick={() => setSelectedPrintDate(liveQuery.data!.todayDate)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
                   selectedPrintDate === liveQuery.data.todayDate
-                    ? "bg-[#0f172a] text-white shadow-sm"
-                    : "bg-white border border-[#e2e8f0] text-[#0f172a] hover:bg-[#e2e8f0]/40"
+                    ? "bg-[#2a1810] text-white shadow-sm"
+                    : "bg-white border border-[#e8dcc8] text-[#2a1810] hover:bg-[#e8dcc8]/40"
                 }`}
                 title="Load Today's Delivery orders from saved snapshots & submissions — works even after the Google Sheet clears for the next day!"
               >
@@ -6641,15 +6641,15 @@ function PrintSheetTab() {
                 onClick={() => setSelectedPrintDate(liveQuery.data!.forDate)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
                   selectedPrintDate === liveQuery.data.forDate
-                    ? "bg-[#0f172a] text-white shadow-sm"
-                    : "bg-white border border-[#e2e8f0] text-[#475569] hover:bg-[#e2e8f0]/40"
+                    ? "bg-[#2a1810] text-white shadow-sm"
+                    : "bg-white border border-[#e8dcc8] text-[#6b5544] hover:bg-[#e8dcc8]/40"
                 }`}
                 title="Load Tomorrow's Delivery orders from saved snapshots + submissions even if the Google Sheet was cleared early"
               >
                 💾 Tomorrow Saved ({liveQuery.data.forDate})
               </button>
             )}
-            <label className="flex items-center gap-1 text-xs font-semibold text-[#475569] bg-white border border-[#e2e8f0] rounded-lg px-2 py-0.5">
+            <label className="flex items-center gap-1 text-xs font-semibold text-[#6b5544] bg-white border border-[#e8dcc8] rounded-lg px-2 py-0.5">
               <span>Other Date:</span>
               <input
                 type="date"
@@ -6661,31 +6661,31 @@ function PrintSheetTab() {
                 onChange={(e) => {
                   if (e.target.value) setSelectedPrintDate(e.target.value);
                 }}
-                className="text-xs font-bold text-[#0f172a] bg-transparent focus:outline-none"
+                className="text-xs font-bold text-[#2a1810] bg-transparent focus:outline-none"
               />
             </label>
             {(activeDataSource?.hiddenCarryOver?.length ?? 0) > 0 && (
               <span
-                className="text-[11px] font-semibold text-[#64748b] bg-[#f1f5f9] border border-[#e2e8f0] rounded-lg px-2 py-1"
+                className="text-[11px] font-semibold text-[#8b6f4e] bg-[#fdf8f1] border border-[#e8dcc8] rounded-lg px-2 py-1"
                 title={`Hidden — same as the day before and no order for this date: ${activeDataSource?.hiddenCarryOver?.join(", ")}`}
               >
                 🧹 {activeDataSource?.hiddenCarryOver?.length} leftover from the day before hidden (no order for this date)
               </span>
             )}
           </div>
-          <span className="text-[11px] text-[#64748b]">
+          <span className="text-[11px] text-[#8b6f4e]">
             💡 Click any customer or <b>✕</b> on a row to completely remove it from the Print Sheet
           </span>
         </div>
 
         {/* Filter & Layout Controls Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#e2e8f0]">
-          <div className="flex flex-wrap gap-1 bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl p-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#e8dcc8]">
+          <div className="flex flex-wrap gap-1 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl p-1">
             <button
               type="button"
               onClick={() => setViewFilter("to_print")}
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-                viewFilter === "to_print" ? "bg-[#2a3a8f] text-white" : "text-[#475569]"
+                viewFilter === "to_print" ? "bg-[#c8362b] text-white" : "text-[#6b5544]"
               }`}
             >
               To Print & Added ({unprintedOrAddedCustomers.length})
@@ -6694,7 +6694,7 @@ function PrintSheetTab() {
               type="button"
               onClick={() => setViewFilter("all_highlight")}
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-                viewFilter === "all_highlight" ? "bg-[#2a3a8f] text-white" : "text-[#475569]"
+                viewFilter === "all_highlight" ? "bg-[#c8362b] text-white" : "text-[#6b5544]"
               }`}
             >
               Show All — Highlight Printed ({activeCustomers.length})
@@ -6714,7 +6714,7 @@ function PrintSheetTab() {
             <select
               value={driverFilter}
               onChange={(e) => setDriverFilter(e.target.value)}
-              className="bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl px-2.5 py-1 text-xs font-semibold focus:outline-none focus:border-[#2a3a8f]"
+              className="bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-2.5 py-1 text-xs font-semibold focus:outline-none focus:border-[#c8362b]"
             >
               <option value="__all__">All drivers</option>
               {driverOptions.map((d) => (
@@ -6724,7 +6724,7 @@ function PrintSheetTab() {
               ))}
             </select>
 
-            <div className="flex gap-1 bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl p-1">
+            <div className="flex gap-1 bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl p-1">
               {([
                 { id: "all", label: `All (${activeCustomers.length})` },
                 { id: "printer", label: `🖨️ Printer (${printerCount})` },
@@ -6736,7 +6736,7 @@ function PrintSheetTab() {
                   type="button"
                   onClick={() => setInvoiceFilter(f.id)}
                   className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-                    invoiceFilter === f.id ? "bg-[#0f172a] text-white" : "text-[#475569]"
+                    invoiceFilter === f.id ? "bg-[#2a1810] text-white" : "text-[#6b5544]"
                   }`}
                   title={
                     f.id === "printer"
@@ -6753,7 +6753,7 @@ function PrintSheetTab() {
               ))}
             </div>
 
-            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#475569] px-2.5 py-1 rounded-xl border border-[#e2e8f0] bg-[#f1f5f9] cursor-pointer">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#6b5544] px-2.5 py-1 rounded-xl border border-[#e8dcc8] bg-[#fdf8f1] cursor-pointer">
               <input
                 type="checkbox"
                 checked={groupByDriver}
@@ -6767,8 +6767,8 @@ function PrintSheetTab() {
               onClick={() => setShowLayoutControls((s) => !s)}
               className={`text-xs font-bold px-2.5 py-1 rounded-xl border transition ${
                 showLayoutControls
-                  ? "bg-[#0f172a] text-white border-[#0f172a]"
-                  : "border-[#e2e8f0] hover:bg-[#f1f5f9]"
+                  ? "bg-[#2a1810] text-white border-[#2a1810]"
+                  : "border-[#e8dcc8] hover:bg-[#fdf8f1]"
               }`}
             >
               📐 Columns & Margins
@@ -6777,7 +6777,7 @@ function PrintSheetTab() {
             <button
               type="button"
               onClick={() => setShowCustomize((s) => !s)}
-              className="text-xs font-bold px-2.5 py-1 rounded-xl border border-[#e2e8f0] hover:bg-[#f1f5f9]"
+              className="text-xs font-bold px-2.5 py-1 rounded-xl border border-[#e8dcc8] hover:bg-[#fdf8f1]"
             >
               {showCustomize ? "Hide Toggles" : "⚙️ Customers"}
             </button>
@@ -6786,16 +6786,16 @@ function PrintSheetTab() {
 
         {/* Interactive Column Width, Row Height, Font Size & Margin Controls */}
         {showLayoutControls && (
-          <div className="pt-2.5 border-t border-[#e2e8f0] bg-[#f1f5f9]/70 rounded-xl p-3 space-y-2.5">
+          <div className="pt-2.5 border-t border-[#e8dcc8] bg-[#fdf8f1]/70 rounded-xl p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#0f172a]">
+              <span className="text-xs font-bold text-[#2a1810]">
                 📐 Resize Columns & Print Margins{" "}
-                <span className="font-normal text-[#64748b]">
+                <span className="font-normal text-[#8b6f4e]">
                   (you can also drag the column borders between A..G directly on the sheet below)
                 </span>
               </span>
               <div className="flex items-center gap-3">
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#475569] cursor-pointer">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#6b5544] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={linkLeftRightCols}
@@ -6806,7 +6806,7 @@ function PrintSheetTab() {
                 <button
                   type="button"
                   onClick={() => updateLayout(DEFAULT_PRINT_LAYOUT)}
-                  className="text-xs font-bold px-2.5 py-1 rounded-lg border border-[#e2e8f0] bg-white hover:bg-[#e2e8f0]/40"
+                  className="text-xs font-bold px-2.5 py-1 rounded-lg border border-[#e8dcc8] bg-white hover:bg-[#e8dcc8]/40"
                 >
                   ↺ Reset Sizes
                 </button>
@@ -6814,10 +6814,10 @@ function PrintSheetTab() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5 text-xs">
-              <label className="bg-white border border-[#e2e8f0] rounded-lg p-2 flex flex-col gap-1">
-                <div className="flex justify-between font-semibold text-[#475569]">
+              <label className="bg-white border border-[#e8dcc8] rounded-lg p-2 flex flex-col gap-1">
+                <div className="flex justify-between font-semibold text-[#6b5544]">
                   <span>Customer (A/E)</span>
-                  <span className="font-bold text-[#0f172a]">{colWidths[0]}px</span>
+                  <span className="font-bold text-[#2a1810]">{colWidths[0]}px</span>
                 </div>
                 <input
                   type="range"
@@ -6825,14 +6825,14 @@ function PrintSheetTab() {
                   max={320}
                   value={colWidths[0]}
                   onChange={(e) => setColWidth(0, parseInt(e.target.value, 10))}
-                  className="w-full accent-[#2a3a8f]"
+                  className="w-full accent-[#c8362b]"
                 />
               </label>
 
-              <label className="bg-white border border-[#e2e8f0] rounded-lg p-2 flex flex-col gap-1">
-                <div className="flex justify-between font-semibold text-[#475569]">
+              <label className="bg-white border border-[#e8dcc8] rounded-lg p-2 flex flex-col gap-1">
+                <div className="flex justify-between font-semibold text-[#6b5544]">
                   <span>Product (B/F)</span>
-                  <span className="font-bold text-[#0f172a]">{colWidths[1]}px</span>
+                  <span className="font-bold text-[#2a1810]">{colWidths[1]}px</span>
                 </div>
                 <input
                   type="range"
@@ -6840,14 +6840,14 @@ function PrintSheetTab() {
                   max={320}
                   value={colWidths[1]}
                   onChange={(e) => setColWidth(1, parseInt(e.target.value, 10))}
-                  className="w-full accent-[#2a3a8f]"
+                  className="w-full accent-[#c8362b]"
                 />
               </label>
 
-              <label className="bg-white border border-[#e2e8f0] rounded-lg p-2 flex flex-col gap-1">
-                <div className="flex justify-between font-semibold text-[#475569]">
+              <label className="bg-white border border-[#e8dcc8] rounded-lg p-2 flex flex-col gap-1">
+                <div className="flex justify-between font-semibold text-[#6b5544]">
                   <span>Qty (C/G)</span>
-                  <span className="font-bold text-[#0f172a]">{colWidths[2]}px</span>
+                  <span className="font-bold text-[#2a1810]">{colWidths[2]}px</span>
                 </div>
                 <input
                   type="range"
@@ -6855,14 +6855,14 @@ function PrintSheetTab() {
                   max={100}
                   value={colWidths[2]}
                   onChange={(e) => setColWidth(2, parseInt(e.target.value, 10))}
-                  className="w-full accent-[#2a3a8f]"
+                  className="w-full accent-[#c8362b]"
                 />
               </label>
 
-              <label className="bg-white border border-[#e2e8f0] rounded-lg p-2 flex flex-col gap-1">
-                <div className="flex justify-between font-semibold text-[#475569]">
+              <label className="bg-white border border-[#e8dcc8] rounded-lg p-2 flex flex-col gap-1">
+                <div className="flex justify-between font-semibold text-[#6b5544]">
                   <span>Divider (D)</span>
-                  <span className="font-bold text-[#0f172a]">{colWidths[3]}px</span>
+                  <span className="font-bold text-[#2a1810]">{colWidths[3]}px</span>
                 </div>
                 <input
                   type="range"
@@ -6870,14 +6870,14 @@ function PrintSheetTab() {
                   max={40}
                   value={colWidths[3]}
                   onChange={(e) => setColWidth(3, parseInt(e.target.value, 10))}
-                  className="w-full accent-[#2a3a8f]"
+                  className="w-full accent-[#c8362b]"
                 />
               </label>
 
-              <label className="bg-white border border-[#e2e8f0] rounded-lg p-2 flex flex-col gap-1">
-                <div className="flex justify-between font-semibold text-[#475569]">
+              <label className="bg-white border border-[#e8dcc8] rounded-lg p-2 flex flex-col gap-1">
+                <div className="flex justify-between font-semibold text-[#6b5544]">
                   <span>Font / Row</span>
-                  <span className="font-bold text-[#0f172a]">
+                  <span className="font-bold text-[#2a1810]">
                     {fontSizePx}px / {rowHeightPx}px
                   </span>
                 </div>
@@ -6892,7 +6892,7 @@ function PrintSheetTab() {
                         fontSizePx: Math.max(10, Math.min(22, parseInt(e.target.value || "14", 10))),
                       })
                     }
-                    className="w-1/2 border border-[#e2e8f0] rounded px-1.5 py-0.5 text-center font-bold"
+                    className="w-1/2 border border-[#e8dcc8] rounded px-1.5 py-0.5 text-center font-bold"
                     title="Font size (px)"
                   />
                   <input
@@ -6905,16 +6905,16 @@ function PrintSheetTab() {
                         rowHeightPx: Math.max(16, Math.min(36, parseInt(e.target.value || "20", 10))),
                       })
                     }
-                    className="w-1/2 border border-[#e2e8f0] rounded px-1.5 py-0.5 text-center font-bold"
+                    className="w-1/2 border border-[#e8dcc8] rounded px-1.5 py-0.5 text-center font-bold"
                     title="Row height (px)"
                   />
                 </div>
               </label>
 
-              <label className="bg-white border border-[#e2e8f0] rounded-lg p-2 flex flex-col gap-1">
-                <div className="flex justify-between font-semibold text-[#475569]">
+              <label className="bg-white border border-[#e8dcc8] rounded-lg p-2 flex flex-col gap-1">
+                <div className="flex justify-between font-semibold text-[#6b5544]">
                   <span>Top/Bot Margin</span>
-                  <span className="font-bold text-[#0f172a]">{marginTopBottomMm}mm</span>
+                  <span className="font-bold text-[#2a1810]">{marginTopBottomMm}mm</span>
                 </div>
                 <input
                   type="range"
@@ -6924,14 +6924,14 @@ function PrintSheetTab() {
                   onChange={(e) =>
                     updateLayout({ marginTopBottomMm: parseInt(e.target.value, 10) })
                   }
-                  className="w-full accent-[#2a3a8f]"
+                  className="w-full accent-[#c8362b]"
                 />
               </label>
 
-              <label className="bg-white border border-[#e2e8f0] rounded-lg p-2 flex flex-col gap-1">
-                <div className="flex justify-between font-semibold text-[#475569]">
+              <label className="bg-white border border-[#e8dcc8] rounded-lg p-2 flex flex-col gap-1">
+                <div className="flex justify-between font-semibold text-[#6b5544]">
                   <span>Left/Right Margin</span>
-                  <span className="font-bold text-[#0f172a]">{marginLeftRightMm}mm</span>
+                  <span className="font-bold text-[#2a1810]">{marginLeftRightMm}mm</span>
                 </div>
                 <input
                   type="range"
@@ -6941,7 +6941,7 @@ function PrintSheetTab() {
                   onChange={(e) =>
                     updateLayout({ marginLeftRightMm: parseInt(e.target.value, 10) })
                   }
-                  className="w-full accent-[#2a3a8f]"
+                  className="w-full accent-[#c8362b]"
                 />
               </label>
             </div>
@@ -6952,7 +6952,7 @@ function PrintSheetTab() {
         {(Object.keys(printedSnapshots).length > 0 ||
           Object.keys(removedProducts).length > 0 ||
           manuallyRemovedCustomers.length > 0) && (
-          <div className="pt-2 border-t border-[#e2e8f0] flex flex-wrap items-center justify-between gap-2 bg-green-50/60 p-2 rounded-xl">
+          <div className="pt-2 border-t border-[#e8dcc8] flex flex-wrap items-center justify-between gap-2 bg-green-50/60 p-2 rounded-xl">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-bold text-green-900">
                 ✓ Printed / Removed ({printedCleanCustomers.length + manuallyRemovedCustomers.length}):
@@ -7022,33 +7022,33 @@ function PrintSheetTab() {
         )}
 
         {showCustomize && (
-          <div className="pt-3 border-t border-[#e2e8f0] space-y-2.5">
+          <div className="pt-3 border-t border-[#e8dcc8] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <input
                 value={customizeSearch}
                 onChange={(e) => setCustomizeSearch(e.target.value)}
                 placeholder="Search customer to Remove / Expand / Collapse…"
-                className="flex-1 min-w-[220px] bg-[#f1f5f9] border border-[#e2e8f0] rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#dc2626]"
+                className="flex-1 min-w-[220px] bg-[#fdf8f1] border border-[#e8dcc8] rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#c8362b]"
               />
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setAllCustomerModes("items")}
-                  className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#e2e8f0] hover:bg-[#f1f5f9]"
+                  className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#e8dcc8] hover:bg-[#fdf8f1]"
                 >
                   Expand All (Items + Total)
                 </button>
                 <button
                   type="button"
                   onClick={() => setAllCustomerModes("total_only")}
-                  className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#e2e8f0] hover:bg-[#f1f5f9]"
+                  className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#e8dcc8] hover:bg-[#fdf8f1]"
                 >
                   Collapse All (Totals Only)
                 </button>
                 <button
                   type="button"
                   onClick={() => setAllCustomerModes("default")}
-                  className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#e2e8f0] hover:bg-[#f1f5f9]"
+                  className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[#e8dcc8] hover:bg-[#fdf8f1]"
                 >
                   Reset to Default Layout
                 </button>
@@ -7061,18 +7061,18 @@ function PrintSheetTab() {
                 return (
                   <div
                     key={c.slug}
-                    className="flex items-center justify-between gap-2 p-2 rounded-xl border border-[#e2e8f0] bg-[#f1f5f9]/50 text-xs"
+                    className="flex items-center justify-between gap-2 p-2 rounded-xl border border-[#e8dcc8] bg-[#fdf8f1]/50 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="font-semibold truncate">{c.name}</div>
-                      <div className="text-[10px] text-[#64748b]">
+                      <div className="text-[10px] text-[#8b6f4e]">
                         {c.driver} · {c.totalQuantity} items
                       </div>
                     </div>
                     <select
                       value={m}
                       onChange={(e) => setCustomerMode(c.name, e.target.value as PrintCustomerMode)}
-                      className="border border-[#e2e8f0] rounded-lg px-2 py-1 text-[11px] font-bold bg-white"
+                      className="border border-[#e8dcc8] rounded-lg px-2 py-1 text-[11px] font-bold bg-white"
                     >
                       <option value="items">Items + Total</option>
                       <option value="total_only">Total Only</option>
@@ -7089,11 +7089,11 @@ function PrintSheetTab() {
       {/* Exact Google Sheets 'print sheet' A1:G38 Grid (No dark right column H, no print scrollbars) */}
       <div className="bg-white rounded-xl border border-[#c0c0c0] shadow-sm p-2 print:border-0 print:shadow-none print:p-0 print:rounded-none overflow-x-auto print:overflow-visible">
         {isLoadingSource ? (
-          <div className="p-8 text-center text-sm text-[#64748b]">
+          <div className="p-8 text-center text-sm text-[#8b6f4e]">
             Loading orders for Print Sheet…
           </div>
         ) : rowCount === 0 ? (
-          <div className="p-8 text-center text-sm text-[#64748b] space-y-3">
+          <div className="p-8 text-center text-sm text-[#8b6f4e] space-y-3">
             <p>
               {viewFilter === "to_print" && printedCleanCustomers.length > 0
                 ? `All ${printedCleanCustomers.length} active customer orders on this sheet have already been printed / removed!`
@@ -7106,7 +7106,7 @@ function PrintSheetTab() {
                 <button
                   type="button"
                   onClick={() => setViewFilter("all_highlight")}
-                  className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#2a3a8f] text-white"
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#c8362b] text-white"
                 >
                   Show All ({activeCustomers.length}) with Printed Highlighted
                 </button>
@@ -7115,7 +7115,7 @@ function PrintSheetTab() {
                 <button
                   type="button"
                   onClick={() => setSelectedPrintDate(liveQuery.data!.todayDate)}
-                  className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#0f172a] text-white"
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#2a1810] text-white"
                 >
                   📦 Did the Google Sheet clear for the next day? Load Today's Delivery ({liveQuery.data.todayDate})
                 </button>
@@ -7124,7 +7124,7 @@ function PrintSheetTab() {
                 <button
                   type="button"
                   onClick={() => setSelectedPrintDate(liveQuery.data!.forDate)}
-                  className="text-xs font-bold px-3 py-1.5 rounded-lg border border-[#0f172a] text-[#0f172a]"
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg border border-[#2a1810] text-[#2a1810]"
                 >
                   💾 Load Tomorrow's Saved Orders ({liveQuery.data.forDate})
                 </button>
@@ -7397,7 +7397,7 @@ function PrintHalfRowCells({
                   onRemoveCustomer(baseName);
                 }}
                 title="Completely remove this customer from the Print Sheet"
-                className="px-1.5 py-0 rounded bg-[#dc2626] text-white text-[10px] leading-tight font-bold"
+                className="px-1.5 py-0 rounded bg-[#c8362b] text-white text-[10px] leading-tight font-bold"
               >
                 ✕ Remove
               </button>
@@ -7478,7 +7478,7 @@ function PrintHalfRowCells({
               onRemoveCustomer(line.rawCustomerName!);
             }}
             title={`Completely remove ${line.rawCustomerName} from the Print Sheet`}
-            className="print:hidden opacity-0 group-hover:opacity-100 transition-opacity absolute right-1 top-1/2 -translate-y-1/2 px-1 py-0 rounded bg-[#dc2626] text-white text-[10px] leading-tight font-bold"
+            className="print:hidden opacity-0 group-hover:opacity-100 transition-opacity absolute right-1 top-1/2 -translate-y-1/2 px-1 py-0 rounded bg-[#c8362b] text-white text-[10px] leading-tight font-bold"
           >
             ✕
           </button>
@@ -7502,7 +7502,7 @@ function PrintHalfRowCells({
               onRemoveProduct(line.rawCustomerName!, line.productName);
             }}
             title={`Remove only "${line.productName}" from ${line.rawCustomerName}'s print order`}
-            className="print:hidden opacity-0 group-hover:opacity-100 transition-opacity absolute right-1 top-1/2 -translate-y-1/2 px-1 py-0 rounded bg-[#dc2626] text-white text-[10px] leading-tight font-bold"
+            className="print:hidden opacity-0 group-hover:opacity-100 transition-opacity absolute right-1 top-1/2 -translate-y-1/2 px-1 py-0 rounded bg-[#c8362b] text-white text-[10px] leading-tight font-bold"
           >
             ✕
           </button>

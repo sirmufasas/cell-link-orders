@@ -143,23 +143,23 @@ export function InstallPrompt() {
       aria-modal="true"
       aria-labelledby="install-prompt-title"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border border-[#e2e8f0] w-full max-w-sm p-7 text-center animate-[fadeIn_0.2s_ease-out]">
+      <div className="bg-white rounded-3xl shadow-2xl border border-[#e8dcc8] w-full max-w-sm p-7 text-center animate-[fadeIn_0.2s_ease-out]">
         <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#c8362b] to-[#8b1e1e] flex items-center justify-center text-white font-bold text-2xl shadow-md mx-auto mb-5">
           P
         </div>
 
-        <h2 id="install-prompt-title" className="text-xl font-bold text-[#0f172a] mb-2">
+        <h2 id="install-prompt-title" className="text-xl font-bold text-[#2a1810] mb-2">
           Add your order page to your Home Screen
         </h2>
-        <p className="text-sm text-[#475569] mb-6 leading-relaxed">
+        <p className="text-sm text-[#6b5544] mb-6 leading-relaxed">
           Get one-tap access to your personal Portugal Bakery order page — no need to dig
           up the link every time.
         </p>
 
         {isIos ? (
-          <div className="bg-[#f1f5f9] border border-[#e2e8f0] rounded-2xl p-4 mb-5 text-left">
-            <p className="text-sm font-semibold text-[#0f172a] mb-2">How to add it:</p>
-            <ol className="text-sm text-[#475569] space-y-1.5 list-decimal list-inside">
+          <div className="bg-[#fdf8f1] border border-[#e8dcc8] rounded-2xl p-4 mb-5 text-left">
+            <p className="text-sm font-semibold text-[#2a1810] mb-2">How to add it:</p>
+            <ol className="text-sm text-[#6b5544] space-y-1.5 list-decimal list-inside">
               <li>
                 Tap the <span className="font-semibold">Share</span> button{" "}
                 <span aria-hidden="true">⬆️</span> in Safari
@@ -179,14 +179,14 @@ export function InstallPrompt() {
           {!isIos && deferred && (
             <button
               onClick={install}
-              className="w-full bg-[#2a3a8f] hover:bg-[#1d2a6e] text-white font-bold py-3.5 rounded-xl transition"
+              className="w-full bg-[#c8362b] hover:bg-[#a82a22] text-white font-bold py-3.5 rounded-xl transition"
             >
               Add to Home Screen
             </button>
           )}
           <button
             onClick={remindLater}
-            className="w-full border-2 border-[#e2e8f0] text-[#64748b] font-semibold py-3 rounded-xl hover:bg-[#f1f5f9] transition"
+            className="w-full border-2 border-[#e8dcc8] text-[#8b6f4e] font-semibold py-3 rounded-xl hover:bg-[#fdf8f1] transition"
           >
             Remind me in 5 minutes
           </button>
