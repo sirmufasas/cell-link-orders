@@ -3541,14 +3541,21 @@ function ProductionListsTab() {
   // sized from the row height, and the table keeps a margin on both sides.
   const prSideMm = Math.max(12, layout.marginLeftRightMm);
   const prTopMm = layout.marginTopBottomMm;
-  const prUsableH = (297 - 2 * prTopMm) * 0.955;
+  const prUsableH = (297 - 2 * prTopMm) * 0.97;
   const prLines = rows.length + 2 + 1.7; // rows + header + total + title
   const prPitch = Math.max(3.4, Math.min(13, prUsableH / prLines)); // mm per row
-  const prFont = Math.round(prPitch * 0.7 * 100) / 100; // mm
-  const prTitle = Math.round(prPitch * 1.05 * 100) / 100;
-  const prQtyPct = layout.showSubtotal ? 21 : 30;
-  const prSubPct = layout.showSubtotal ? 21 : 0;
+  const prQtyPct = layout.showSubtotal ? 19 : 28;
+  const prSubPct = layout.showSubtotal ? 19 : 0;
   const prProdPct = 100 - prQtyPct - prSubPct;
+  // Text size comes from the row height, but never so big that the longest
+  // product name (bold capitals ~0.72 em per letter) would be cut off, or the
+  // heading would wrap.
+  const prContentW = 210 - 2 * prSideMm;
+  const prLongest = Math.max(10, ...rows.map((r) => r.name.length));
+  const prFontByName = (prContentW * (prProdPct / 100) - 4) / (prLongest * 0.72);
+  const prFont = Math.round(Math.min(prPitch * 0.7, prFontByName) * 100) / 100; // mm
+  const prTitleLen = `${listTitle} — ${dateLabelNice}`.length;
+  const prTitle = Math.round(Math.min(prPitch * 1.05, prContentW / (prTitleLen * 0.68)) * 100) / 100;
 
   return (
     <section className="space-y-3 print:space-y-0">
@@ -3568,7 +3575,7 @@ function ProductionListsTab() {
           .pl-table tr.pl-new td { background: #fef9c3 !important; }
           html, body, #root, .min-h-screen { background: #fff !important; }
           .pl-print-root { width: 100%; margin: 0; }
-          .pl-print-title { font-size: ${prTitle}mm !important; line-height: 1.1 !important; height: ${(prPitch * 1.5).toFixed(2)}mm; margin: 0 !important; font-weight: 800; }
+          .pl-print-title { font-size: ${prTitle}mm !important; line-height: 1.1 !important; height: ${(prPitch * 1.5).toFixed(2)}mm; margin: 0 !important; font-weight: 800; white-space: nowrap; overflow: hidden; }
           .pl-table { width: 100% !important; table-layout: fixed !important; }
           .pl-table col:nth-child(1) { width: ${prProdPct}% !important; }
           .pl-table col:nth-child(2) { width: ${prQtyPct}% !important; }
