@@ -3536,18 +3536,19 @@ function ProductionListsTab() {
 
   const fmtMoneyLike = (n: number) => (n < 0 ? `−${fmtQty(Math.abs(n))}` : fmtQty(n));
 
-  // ---- print sizing (works even where the browser doesn't fire "beforeprint") ----
-  // Narrow number columns + tight rows, then scale the whole sheet up (or down)
-  // so it fills one A4 page with space left on the sides.
-  const printQtyW = Math.min(visibleCols[1], 90);
-  const printSubW = layout.showSubtotal ? Math.min(visibleCols[2], 100) : 0;
-  const printTableW = visibleCols[0] + printQtyW + printSubW;
-  const printRowH = fontSize * 1.15 + 4 + 1;
-  const printH = (rows.length + 2) * printRowH + (fontSize + 4) * 1.5 + 10;
-  const printAvailH = (297 - 2 * layout.marginTopBottomMm) * (96 / 25.4) * 0.92;
-  const printAvailW = (210 - 2 * Math.max(12, layout.marginLeftRightMm)) * (96 / 25.4);
-  const printScale =
-    Math.round(Math.max(0.4, Math.min(2.6, printAvailH / printH, printAvailW / printTableW)) * 1000) / 1000;
+  // ---- print sizing, in REAL millimetres (no zoom/scale tricks, so every browser
+  // prints the same): the rows are spread over the whole A4 page, the text is
+  // sized from the row height, and the table keeps a margin on both sides.
+  const prSideMm = Math.max(12, layout.marginLeftRightMm);
+  const prTopMm = layout.marginTopBottomMm;
+  const prUsableH = (297 - 2 * prTopMm) * 0.955;
+  const prLines = rows.length + 2 + 1.7; // rows + header + total + title
+  const prPitch = Math.max(3.4, Math.min(13, prUsableH / prLines)); // mm per row
+  const prFont = Math.round(prPitch * 0.7 * 100) / 100; // mm
+  const prTitle = Math.round(prPitch * 1.05 * 100) / 100;
+  const prQtyPct = layout.showSubtotal ? 21 : 30;
+  const prSubPct = layout.showSubtotal ? 21 : 0;
+  const prProdPct = 100 - prQtyPct - prSubPct;
 
   return (
     <section className="space-y-3 print:space-y-0">
@@ -3566,12 +3567,22 @@ function ProductionListsTab() {
           .pl-table tr.pl-total td { background: #e2e8f0 !important; }
           .pl-table tr.pl-new td { background: #fef9c3 !important; }
           html, body, #root, .min-h-screen { background: #fff !important; }
-          /* Compact rows + narrower number columns so the sheet can be printed BIG */
-          .pl-table th, .pl-table td { padding-top: 2px !important; padding-bottom: 2px !important; line-height: 1.15 !important; }
-          .pl-table col:nth-child(2) { width: ${printQtyW}px !important; }
-          .pl-table col:nth-child(3) { width: ${printSubW}px !important; }
-          .pl-table { width: ${printTableW}px !important; }
-          [data-print-fit] { zoom: ${printScale}; width: ${printTableW}px; margin-left: auto; margin-right: auto; }
+          .pl-print-root { width: 100%; margin: 0; }
+          .pl-print-title { font-size: ${prTitle}mm !important; line-height: 1.1 !important; height: ${(prPitch * 1.5).toFixed(2)}mm; margin: 0 !important; font-weight: 800; }
+          .pl-table { width: 100% !important; table-layout: fixed !important; }
+          .pl-table col:nth-child(1) { width: ${prProdPct}% !important; }
+          .pl-table col:nth-child(2) { width: ${prQtyPct}% !important; }
+          .pl-table col:nth-child(3) { width: ${prSubPct}% !important; }
+          .pl-table th, .pl-table td {
+            height: ${prPitch.toFixed(2)}mm !important;
+            padding: 0 1.6mm !important;
+            font-size: ${prFont}mm !important;
+            line-height: 1 !important;
+            vertical-align: middle !important;
+            overflow: hidden;
+            white-space: nowrap;
+          }
+          .pl-table thead th { font-size: ${(prFont * 0.88).toFixed(2)}mm !important; }
         }
         .pl-table { border-collapse: collapse; }
         .pl-table th, .pl-table td { border: 1px solid #94a3b8; }
@@ -3784,18 +3795,10 @@ function ProductionListsTab() {
         )}
       </div>
 
-      <div
-        data-print-fit="1"
-        data-print-mm-tb={layout.marginTopBottomMm}
-        data-print-mm-lr={layout.marginLeftRightMm}
-        data-print-extra={Math.round((fontSize + 4) * 1.5 + 10)}
-        data-print-w={printTableW}
-        data-print-qw={printQtyW}
-        data-print-sw={printSubW}
-      >
+      <div className="pl-print-root" style={{ marginInline: "auto" }}>
       {/* ============ PRINT-ONLY HEADING ============ */}
-      <div className="hidden print:block" style={{ marginBottom: 6 }}>
-        <div style={{ fontSize: fontSize + 4, fontWeight: 800 }}>
+      <div className="hidden print:block">
+        <div className="pl-print-title" style={{ fontSize: fontSize + 4, fontWeight: 800 }}>
           {listTitle} — {dateLabelNice}
         </div>
       </div>
